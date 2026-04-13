@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Add an optional `init_properties` field to `CreateCloneCellPayload` so bytes passed when creating a clone cell are readable by the clone's `init` callback through `get_init_properties`, the same way `InstallApp` already supports it for provisioned cells.
 - Fix uninstalling an app, or deleting a clone cell, leaving the DNA's peer metadata database on disk and its DNA definition, entry definitions and WASM code in `wasm.db`. When the last cell of a DNA is removed those are now deleted too; WASM code and entry definitions still used by another installed DNA are kept.
 - Bump kitsune2 to v0.5.2
+- Add opt-in `transport-reticulum` feature, which routes all kitsune2
+  traffic over a [Reticulum](https://reticulum.network/) network instead
+  of iroh. When enabled, configure the transport via the new
+  `network.reticulum` block in `ConductorConfig`; the existing
+  `bootstrap_url` and `relay_url` settings are ignored because Reticulum
+  uses announce-driven peer discovery. The default transport remains iroh.
 
 ## 0.7.1
 

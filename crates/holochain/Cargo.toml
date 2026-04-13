@@ -220,6 +220,11 @@ wasmer-sys-llvm = [
 # Enable the wasmi interpreter
 wasmer-wasmi = ["holochain_wasmer_host/wasmer-wasmi"]
 
+transport-reticulum = [
+  "holochain_p2p/transport-reticulum",
+  "holochain_cascade/transport-reticulum",
+]
+
 # Enable the unstable migration feature
 unstable-migration = [
   "holochain_types/unstable-migration",

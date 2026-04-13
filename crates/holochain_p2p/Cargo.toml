@@ -59,6 +59,8 @@ kitsune2_transport_iroh = { git = "https://github.com/lightningrodlabs/kitsune2"
 # mDNS LAN peer discovery, composed alongside the configured bootstrap in
 # `spawn::actor`. Inert unless `mdnsBootstrap.enabled` is set in config.
 kitsune2_bootstrap_mdns = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
+# Opt-in Reticulum transport, selected by the `transport-reticulum` feature.
+kitsune2_transport_reticulum = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0", optional = true, default-features = false }
 # TEMPORARY PIN (see PR #5849): iroh 1.0.0 otherwise resolves quinn 0.11.11 /
 # quinn-proto 0.11.15 / socket2 0.6.4, which regress QUIC connection establishment
 # on Windows and break the zero-arc integration tests. These are transitive deps of
@@ -96,3 +98,8 @@ test_utils = [
 # Enables tracing instrumentation
 # (we experience segfaults in some tests if there is too much instrumentation)
 instrument = []
+
+transport-reticulum = [
+  "kitsune2_transport_reticulum",
+  "kitsune2/transport-reticulum",
+]

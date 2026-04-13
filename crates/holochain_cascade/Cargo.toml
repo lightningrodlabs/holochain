@@ -49,3 +49,5 @@ test_utils = [
 ]
 
 instrument = []
+
+transport-reticulum = ["holochain_p2p/transport-reticulum"]

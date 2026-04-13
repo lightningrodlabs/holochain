@@ -28,6 +28,15 @@
 //!   ## Use the iroh relay server.
 //!   relay_url: https://use1-1.relay.n0.iroh-canary.iroh.link./
 //!
+//!   ## OPTIONAL: Route all networking over Reticulum instead of
+//!   ## iroh. Requires the `transport-reticulum` or
+//!   ## `transport-reticulum-beechat` feature. When set, `bootstrap_url`
+//!   ## and `relay_url` are ignored (peer discovery is announce-driven).
+//!   ##reticulum:
+//!   ##  interfaces:
+//!   ##    - type: tcpClient
+//!   ##      target: "127.0.0.1:4242"
+//!   ##  identityPath: /path/to/reticulum.identity
 //! "#;
 //!
 //!use holochain_conductor_api::conductor::ConductorConfig;
@@ -56,6 +65,8 @@ pub mod process;
 pub use super::*;
 pub use error::*;
 pub use keystore_config::KeystoreConfig;
+#[cfg(feature = "kitsune2_transport_reticulum")]
+pub use kitsune2_transport_reticulum::{ReticulumInterfaceConfig, ReticulumTransportConfig};
 
 /// All the config information for the conductor
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq, JsonSchema)]
@@ -342,6 +353,21 @@ pub struct NetworkConfig {
     #[schemars(schema_with = "holochain_util::jsonschema::url2_schema")]
     pub relay_url: url2::Url2,
 
+    /// Reticulum transport configuration.
+    ///
+    /// Only consulted when the `transport-reticulum` feature is enabled.
+    /// When set, the conductor will run all networking over Reticulum
+    /// instead of the iroh transport, and `bootstrap_url` and `relay_url`
+    /// are ignored (Reticulum uses announce-driven peer discovery).
+    ///
+    /// kitsune2 derives its `JsonSchema` with schemars 1.x, which is a
+    /// different trait from Holochain's schemars 0.9, so the schema of this
+    /// field is described as an untyped JSON value.
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[serde(default)]
+    #[schemars(with = "Option<serde_json::Value>")]
+    pub reticulum: Option<ReticulumTransportConfig>,
+
     /// The amount of time, in seconds, to elapse before a request-response roundtrip times out.
     ///
     /// This value defaults to 60 seconds.
@@ -392,6 +418,8 @@ impl Default for NetworkConfig {
             base64_auth_material_relay: None,
             bootstrap_url: url2::Url2::parse("https://dev-test-bootstrap2.holochain.org"),
             relay_url: url2::Url2::parse("https://use1-1.relay.n0.iroh-canary.iroh.link./"),
+            #[cfg(feature = "kitsune2_transport_reticulum")]
+            reticulum: None,
             request_timeout_s: default_request_timeout_s(),
             target_arc_factor: default_target_arc_factor(),
             report: Default::default(),
@@ -433,6 +461,8 @@ impl std::fmt::Debug for NetworkConfig {
         );
         s.field("bootstrap_url", &self.bootstrap_url);
         s.field("relay_url", &self.relay_url);
+        #[cfg(feature = "kitsune2_transport_reticulum")]
+        s.field("reticulum", &self.reticulum);
         s.field("request_timeout_s", &self.request_timeout_s);
         s.field("target_arc_factor", &self.target_arc_factor);
         s.field("report", &self.report);
@@ -552,6 +582,16 @@ impl NetworkConfig {
                 "relayUrl",
                 serde_json::Value::String(self.relay_url.as_str().into()),
             )?;
+
+            #[cfg(feature = "kitsune2_transport_reticulum")]
+            if let Some(reticulum) = &self.reticulum {
+                let reticulum_value = serde_json::to_value(reticulum).map_err(|e| {
+                    ConductorConfigError::InvalidNetworkConfig(format!(
+                        "failed to serialize reticulum config: {e}"
+                    ))
+                })?;
+                module_config.insert("reticulumTransport".into(), reticulum_value);
+            }
         } else {
             return Err(ConductorConfigError::InvalidNetworkConfig(
                 "advanced field must be an object".to_string(),
@@ -748,6 +788,38 @@ mod tests {
     use matches::assert_matches;
     use std::path::Path;
     use std::path::PathBuf;
+
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[test]
+    fn reticulum_config_round_trips_through_to_k2_config() {
+        let mut network = NetworkConfig::default();
+        network.reticulum = Some(ReticulumTransportConfig {
+            interfaces: vec![ReticulumInterfaceConfig::TcpClient {
+                target: "127.0.0.1:4242".into(),
+            }],
+            identity_path: None,
+            max_frame_bytes: 65536,
+            connect_timeout_s: 30,
+            announce_interval_s: 300,
+            link_idle_timeout_s: 600,
+            ..Default::default()
+        });
+
+        let k2 = network.to_k2_config().unwrap();
+        let module = k2
+            .as_object()
+            .unwrap()
+            .get("reticulumTransport")
+            .expect("reticulumTransport block missing");
+        assert_eq!(
+            module
+                .get("interfaces")
+                .and_then(|v| v.as_array())
+                .map(Vec::len),
+            Some(1)
+        );
+        assert_eq!(module.get("maxFrameBytes").and_then(|v| v.as_u64()), Some(65536));
+    }
 
     #[test]
     fn config_load_yaml() {
