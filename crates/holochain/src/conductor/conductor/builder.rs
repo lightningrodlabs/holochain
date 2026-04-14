@@ -38,6 +38,14 @@ pub struct ConductorBuilder {
     /// were installed on a previous run.
     #[cfg(feature = "test_utils")]
     pub inline_zome_store: Option<crate::core::ribosome::inline_ribosome::InlineZomeStore>,
+
+    /// Pre-built Reticulum node to inject into the p2p actor, bypassing
+    /// [`ReticulumNode::from_config`]. Test-harness escape hatch for
+    /// sharing an `rns_transport::Transport` across in-process
+    /// conductors via a loopback bridge.
+    #[cfg(feature = "transport-reticulum")]
+    pub reticulum_node:
+        Option<std::sync::Arc<kitsune2_transport_reticulum::ReticulumNode>>,
 }
 
 impl ConductorBuilder {
@@ -174,6 +182,8 @@ impl ConductorBuilder {
 
         info!("Conductor startup: passphrase obtained.");
 
+        #[cfg(feature = "transport-reticulum")]
+        let reticulum_node = builder.reticulum_node.clone();
         let Self {
             ribosome_store,
             config,
@@ -252,6 +262,8 @@ impl ConductorBuilder {
             compat,
             request_timeout: std::time::Duration::from_secs(config.network.request_timeout_s),
             incoming_request_concurrency_limit: config.incoming_request_concurrency_limit,
+            #[cfg(feature = "transport-reticulum")]
+            reticulum_node,
             ..Default::default()
         };
 
@@ -378,6 +390,19 @@ impl ConductorBuilder {
         Ok(conductor)
     }
 
+    /// Inject a pre-built Reticulum node; the p2p actor will skip
+    /// `ReticulumNode::from_config` and use this node directly. Test
+    /// harnesses use this to share an in-process `rns_transport::Transport`
+    /// across conductors via a loopback bridge.
+    #[cfg(feature = "transport-reticulum")]
+    pub fn with_reticulum_node(
+        mut self,
+        node: std::sync::Arc<kitsune2_transport_reticulum::ReticulumNode>,
+    ) -> Self {
+        self.reticulum_node = Some(node);
+        self
+    }
+
     /// Pass a test keystore in, to ensure that generated test agents
     /// are actually available for signing (especially for tryorama compat)
     pub fn with_keystore(mut self, keystore: MetaLairClient) -> Self {
@@ -413,6 +438,8 @@ impl ConductorBuilder {
             .clone()
             .unwrap_or_else(holochain_keystore::test_keystore);
 
+        #[cfg(feature = "transport-reticulum")]
+        let reticulum_node = builder.reticulum_node.clone();
         let config = Arc::new(builder.config);
         let spaces = Spaces::new(
             config.clone(),
@@ -492,6 +519,8 @@ impl ConductorBuilder {
             disable_publish: config.network.disable_publish,
             #[cfg(feature = "test_utils")]
             disable_gossip: config.network.disable_gossip,
+            #[cfg(feature = "transport-reticulum")]
+            reticulum_node,
             ..Default::default()
         };
 

@@ -199,6 +199,49 @@ impl SweetConductor {
         Self::new(handle, dir, Arc::new(config), rendezvous).await
     }
 
+    /// Create a SweetConductor whose p2p actor uses the given pre-built
+    /// Reticulum node instead of building one from the network config.
+    ///
+    /// See [`SweetReticulumRendezvous`] for a set of in-process nodes wired
+    /// to each other.
+    #[cfg(feature = "transport-reticulum")]
+    pub async fn from_config_reticulum<C>(
+        config: C,
+        node: Arc<kitsune2_transport_reticulum::ReticulumNode>,
+    ) -> SweetConductor
+    where
+        C: Into<SweetConductorConfig>,
+    {
+        NUM_CREATED.fetch_add(1, Ordering::SeqCst);
+        let dir = TestDir::new(test_db_dir());
+
+        let config: SweetConductorConfig = config.into();
+        let mut config: ConductorConfig = config.into();
+        if config.tracing_scope().is_none() {
+            config.tracing_scope = Some(format!(
+                "{}.{}",
+                NUM_CREATED.load(Ordering::SeqCst),
+                nanoid!(5)
+            ));
+        }
+        if config.data_root_path.is_none() {
+            config.data_root_path = Some(dir.as_ref().to_path_buf().into());
+        }
+
+        let handle = Conductor::builder()
+            .config(config.clone())
+            .with_keystore(holochain_keystore::test_keystore())
+            .with_reticulum_node(node)
+            .no_print_setup()
+            .test()
+            .await
+            .unwrap();
+
+        info!("Starting with config: {:?}", config);
+
+        Self::new(handle, dir, Arc::new(config), None).await
+    }
+
     /// Create a handle from an existing environment and config
     pub async fn handle_from_existing(
         keystore: MetaLairClient,
