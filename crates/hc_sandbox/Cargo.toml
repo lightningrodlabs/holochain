@@ -61,4 +61,7 @@ default = ["wasmer-sys-cranelift"]
 wasmer-sys-cranelift = ["holochain_client/wasmer-sys-cranelift"]
 wasmer-wasmi = ["holochain_client/wasmer-wasmi"]
 
-transport-reticulum = ["holochain_client/transport-reticulum"]
+transport-reticulum = [
+  "holochain_client/transport-reticulum",
+  "holochain_conductor_api/kitsune2_transport_reticulum",
+]
