@@ -3,6 +3,7 @@
 # All default features of binaries excluding mutually exclusive features wasmer-sys-cranelift & wasmer-wasmi
 DEFAULT_FEATURES=slow_tests,build_wasms,encryption
 UNSTABLE_FEATURES=unstable-sharding,unstable-functions,unstable-migration,$(DEFAULT_FEATURES)
+DEFAULT_FEATURES_TRANSPORT_RETICULUM=transport-reticulum,$(DEFAULT_FEATURES)
 
 # mark everything as phony because it doesn't represent a file-system output
 .PHONY: default \
@@ -12,6 +13,8 @@ UNSTABLE_FEATURES=unstable-sharding,unstable-functions,unstable-migration,$(DEFA
 	bench-data test-workspace-wasmer-sys-llvm test-workspace-wasmer-wasmi \
 	build-workspace-wasmer-sys-cranelift-unstable \
 	test-workspace-wasmer-sys-cranelift-unstable \
+	build-workspace-wasmer-sys-cranelift-transport-reticulum \
+	test-workspace-wasmer-sys-cranelift-transport-reticulum \
 	toml-fix
 
 # default to running everything (first rule)
@@ -96,6 +99,14 @@ build-workspace-wasmer-wasmi:
 		--no-default-features \
 		--features $(DEFAULT_FEATURES),wasmer-wasmi
 
+build-workspace-wasmer-sys-cranelift-transport-reticulum:
+	cargo build \
+		--workspace \
+		--locked \
+		--all-targets \
+		--no-default-features \
+		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM),wasmer-sys-cranelift
+
 # execute tests on all crates with the cranelift wasmer compiler and iroh transport
 test-workspace-wasmer-sys-cranelift:
 	RUST_BACKTRACE=1 cargo nextest run \
@@ -127,6 +138,14 @@ test-workspace-wasmer-wasmi:
 		--locked \
 		--no-default-features \
 		--features $(DEFAULT_FEATURES),wasmer-wasmi
+
+# execute tests on all crates with the cranelift wasmer compiler and reticulum transport
+test-workspace-wasmer-sys-cranelift-transport-reticulum:
+	RUST_BACKTRACE=1 cargo nextest run \
+		--workspace \
+		--locked \
+		--no-default-features \
+		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM),wasmer-sys-cranelift
 
 clean:
 	cargo clean
