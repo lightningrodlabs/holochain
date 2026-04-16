@@ -560,37 +560,58 @@ impl NetworkConfig {
             .unwrap_or_else(|| serde_json::Value::Object(Default::default()));
 
         if let Some(module_config) = working.as_object_mut() {
-            Self::insert_module_config(
-                module_config,
-                "coreBootstrap",
-                "serverUrl",
-                serde_json::Value::String(self.bootstrap_url.as_str().into()),
-            )?;
+            // Transport selection is compile-time: see
+            // `holochain_p2p::spawn::actor` where the kitsune2 Builder
+            // branches on `#[cfg(feature = "transport-reticulum")]`.
+            // A reticulum-compiled binary never registers the iroh
+            // or http-bootstrap modules, so emitting their config keys
+            // just produces `this config parameter may be unused`
+            // warnings at startup. Match the cfg split used there.
+            #[cfg(not(feature = "kitsune2_transport_reticulum"))]
+            {
+                Self::insert_module_config(
+                    module_config,
+                    "coreBootstrap",
+                    "serverUrl",
+                    serde_json::Value::String(self.bootstrap_url.as_str().into()),
+                )?;
 
-            // connectTimeoutS is set to the floor of 3/8 of the request_timeout_s.
-            let connect_timeout_s: serde_json::Number = ((self.request_timeout_s * 3) / 8).into();
-            Self::insert_module_config(
-                module_config,
-                "irohTransport",
-                "connectTimeoutS",
-                serde_json::Value::Number(connect_timeout_s),
-            )?;
+                // connectTimeoutS is set to the floor of 3/8 of the request_timeout_s.
+                let connect_timeout_s: serde_json::Number =
+                    ((self.request_timeout_s * 3) / 8).into();
+                Self::insert_module_config(
+                    module_config,
+                    "irohTransport",
+                    "connectTimeoutS",
+                    serde_json::Value::Number(connect_timeout_s),
+                )?;
 
-            Self::insert_module_config(
-                module_config,
-                "irohTransport",
-                "relayUrl",
-                serde_json::Value::String(self.relay_url.as_str().into()),
-            )?;
+                Self::insert_module_config(
+                    module_config,
+                    "irohTransport",
+                    "relayUrl",
+                    serde_json::Value::String(self.relay_url.as_str().into()),
+                )?;
+            }
 
             #[cfg(feature = "kitsune2_transport_reticulum")]
-            if let Some(reticulum) = &self.reticulum {
-                let reticulum_value = serde_json::to_value(reticulum).map_err(|e| {
-                    ConductorConfigError::InvalidNetworkConfig(format!(
-                        "failed to serialize reticulum config: {e}"
-                    ))
-                })?;
-                module_config.insert("reticulumTransport".into(), reticulum_value);
+            {
+                if let Some(reticulum) = &self.reticulum {
+                    let reticulum_value = serde_json::to_value(reticulum).map_err(|e| {
+                        ConductorConfigError::InvalidNetworkConfig(format!(
+                            "failed to serialize reticulum config: {e}"
+                        ))
+                    })?;
+                    module_config.insert("reticulumTransport".into(), reticulum_value);
+                }
+
+                // Strip iroh/bootstrap blocks that may have leaked
+                // in via the user-supplied `advanced` object (e.g.
+                // hc_sandbox's default `relayAllowPlainText`). Those
+                // modules aren't in this binary's builder and would trip
+                // the "unused parameter" warning.
+                module_config.remove("irohTransport");
+                module_config.remove("coreBootstrap");
             }
         } else {
             return Err(ConductorConfigError::InvalidNetworkConfig(
@@ -622,7 +643,10 @@ impl NetworkConfig {
         Ok(())
     }
 
-    // Helper function for injecting a key-value pair into a module's configuration
+    // Helper function for injecting a key-value pair into a module's configuration.
+    // Unused when `kitsune2_transport_reticulum` is compiled in (the iroh
+    // blocks that call it are cfg-gated out).
+    #[cfg_attr(feature = "kitsune2_transport_reticulum", allow(dead_code))]
     fn insert_module_config(
         module_config: &mut serde_json::Map<String, serde_json::Value>,
         module: &str,
@@ -1082,6 +1106,8 @@ admin_interfaces:
         builder.validate_config().unwrap();
     }
 
+    // Expects the iroh and coreBootstrap keys, which a reticulum build strips.
+    #[cfg(not(feature = "kitsune2_transport_reticulum"))]
     #[test]
     fn network_config_preserves_advanced_overrides() {
         let network_config = NetworkConfig {
@@ -1126,6 +1152,8 @@ admin_interfaces:
         );
     }
 
+    // Expects the iroh and coreBootstrap keys, which a reticulum build strips.
+    #[cfg(not(feature = "kitsune2_transport_reticulum"))]
     #[test]
     fn network_config_overrides_conflicting_advanced_fields() {
         let network_config = NetworkConfig {
@@ -1162,6 +1190,8 @@ admin_interfaces:
         );
     }
 
+    // Expects the iroh and coreBootstrap keys, which a reticulum build strips.
+    #[cfg(not(feature = "kitsune2_transport_reticulum"))]
     #[test]
     fn tune_kitsune_params_for_testing() {
         let network_config = NetworkConfig::default()
