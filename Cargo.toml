@@ -84,7 +84,7 @@ lto = true
 # kitsune2_transport_reticulum's LXMF backend needs the LRL fork of
 # reticulum-rs-transport: crates.io 0.2.0 pulls a rusqlite whose
 # libsqlite3-sys conflicts with Holochain's at resolve time.
-reticulum-rs-transport = { git = "https://github.com/lightningrodlabs/LXMF-rs", branch = "bump-rusqlite-0.37" }
+reticulum-rs-transport = { git = "https://github.com/lightningrodlabs/LXMF-rs", branch = "udp-multicast" }
 # FIELD-TEST-ONLY BUILD -- NOT FOR RELEASE.
 #
 # This tree consumes the kitsune2 branch Moss 0.16 ships on

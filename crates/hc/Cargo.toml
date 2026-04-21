@@ -54,3 +54,6 @@ wasmer-wasmi = [
 ]
 
 transport-reticulum = ["holochain_cli_sandbox/transport-reticulum"]
+transport-reticulum-beechat = [
+  "holochain_cli_sandbox/transport-reticulum-beechat",
+]

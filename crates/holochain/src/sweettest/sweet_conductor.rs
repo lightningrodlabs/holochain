@@ -204,7 +204,7 @@ impl SweetConductor {
     ///
     /// See [`SweetReticulumRendezvous`] for a set of in-process nodes wired
     /// to each other.
-    #[cfg(feature = "transport-reticulum")]
+    #[cfg(feature = "transport-reticulum-any")]
     pub async fn from_config_reticulum<C>(
         config: C,
         node: Arc<kitsune2_transport_reticulum::ReticulumNode>,

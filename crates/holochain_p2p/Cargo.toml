@@ -99,7 +99,18 @@ test_utils = [
 # (we experience segfaults in some tests if there is too much instrumentation)
 instrument = []
 
+# See `crates/holochain/Cargo.toml` for the rationale behind the
+# `transport-reticulum-any` umbrella feature.
+transport-reticulum-any = []
+
 transport-reticulum = [
+  "transport-reticulum-any",
   "kitsune2_transport_reticulum",
   "kitsune2/transport-reticulum",
+]
+
+transport-reticulum-beechat = [
+  "transport-reticulum-any",
+  "kitsune2_transport_reticulum",
+  "kitsune2/transport-reticulum-beechat",
 ]

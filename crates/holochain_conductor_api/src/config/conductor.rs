@@ -355,7 +355,8 @@ pub struct NetworkConfig {
 
     /// Reticulum transport configuration.
     ///
-    /// Only consulted when the `transport-reticulum` feature is enabled.
+    /// Only consulted when the `transport-reticulum` or
+    /// `transport-reticulum-beechat` feature is enabled.
     /// When set, the conductor will run all networking over Reticulum
     /// instead of the iroh transport, and `bootstrap_url` and `relay_url`
     /// are ignored (Reticulum uses announce-driven peer discovery).
@@ -562,7 +563,7 @@ impl NetworkConfig {
         if let Some(module_config) = working.as_object_mut() {
             // Transport selection is compile-time: see
             // `holochain_p2p::spawn::actor` where the kitsune2 Builder
-            // branches on `#[cfg(feature = "transport-reticulum")]`.
+            // branches on `#[cfg(feature = "transport-reticulum-any")]`.
             // A reticulum-compiled binary never registers the iroh
             // or http-bootstrap modules, so emitting their config keys
             // just produces `this config parameter may be unused`

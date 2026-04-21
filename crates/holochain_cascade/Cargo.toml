@@ -51,3 +51,4 @@ test_utils = [
 instrument = []
 
 transport-reticulum = ["holochain_p2p/transport-reticulum"]
+transport-reticulum-beechat = ["holochain_p2p/transport-reticulum-beechat"]

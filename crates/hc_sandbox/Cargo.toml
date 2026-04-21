@@ -63,5 +63,9 @@ wasmer-wasmi = ["holochain_client/wasmer-wasmi"]
 
 transport-reticulum = [
   "holochain_client/transport-reticulum",
-  "holochain_conductor_api/kitsune2_transport_reticulum",
+  "holochain_conductor_api/transport-reticulum",
+]
+transport-reticulum-beechat = [
+  "holochain_client/transport-reticulum-beechat",
+  "holochain_conductor_api/transport-reticulum-beechat",
 ]

@@ -66,3 +66,9 @@ schema = [
 ]
 
 test-utils = []
+
+# Select the Reticulum backend for the typed `network.reticulum` config.
+# Both enable the optional `kitsune2_transport_reticulum` dependency, whose
+# implicit feature gates the config code.
+transport-reticulum = ["kitsune2_transport_reticulum/backend-lxmf"]
+transport-reticulum-beechat = ["kitsune2_transport_reticulum/backend-beechat"]
