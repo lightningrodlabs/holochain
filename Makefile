@@ -4,6 +4,7 @@
 DEFAULT_FEATURES=slow_tests,build_wasms,encryption
 UNSTABLE_FEATURES=unstable-sharding,unstable-functions,unstable-migration,$(DEFAULT_FEATURES)
 DEFAULT_FEATURES_TRANSPORT_RETICULUM=transport-reticulum,$(DEFAULT_FEATURES)
+DEFAULT_FEATURES_TRANSPORT_RETICULUM_BEECHAT=transport-reticulum-beechat,$(DEFAULT_FEATURES)
 
 # mark everything as phony because it doesn't represent a file-system output
 .PHONY: default \
@@ -15,6 +16,8 @@ DEFAULT_FEATURES_TRANSPORT_RETICULUM=transport-reticulum,$(DEFAULT_FEATURES)
 	test-workspace-wasmer-sys-cranelift-unstable \
 	build-workspace-wasmer-sys-cranelift-transport-reticulum \
 	test-workspace-wasmer-sys-cranelift-transport-reticulum \
+	build-workspace-wasmer-sys-cranelift-transport-reticulum-beechat \
+	test-workspace-wasmer-sys-cranelift-transport-reticulum-beechat \
 	toml-fix
 
 # default to running everything (first rule)
@@ -107,6 +110,14 @@ build-workspace-wasmer-sys-cranelift-transport-reticulum:
 		--no-default-features \
 		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM),wasmer-sys-cranelift
 
+build-workspace-wasmer-sys-cranelift-transport-reticulum-beechat:
+	cargo build \
+		--workspace \
+		--locked \
+		--all-targets \
+		--no-default-features \
+		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM_BEECHAT),wasmer-sys-cranelift
+
 # execute tests on all crates with the cranelift wasmer compiler and iroh transport
 test-workspace-wasmer-sys-cranelift:
 	RUST_BACKTRACE=1 cargo nextest run \
@@ -146,6 +157,14 @@ test-workspace-wasmer-sys-cranelift-transport-reticulum:
 		--locked \
 		--no-default-features \
 		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM),wasmer-sys-cranelift
+
+# execute tests on all crates with the cranelift wasmer compiler and Beechat reticulum transport
+test-workspace-wasmer-sys-cranelift-transport-reticulum-beechat:
+	RUST_BACKTRACE=1 cargo nextest run \
+		--workspace \
+		--locked \
+		--no-default-features \
+		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM_BEECHAT),wasmer-sys-cranelift
 
 clean:
 	cargo clean
