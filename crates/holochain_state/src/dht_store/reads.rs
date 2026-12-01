@@ -7020,7 +7020,7 @@ mod tests {
                     .entry
                     .into_option(),
                 Self::Query => store
-                    .source_chain_records(author, true, false)
+                    .source_chain_records(author, true, false, None, None)
                     .await
                     .unwrap()
                     .pop()
@@ -7143,7 +7143,7 @@ mod tests {
         );
         let public_records = store
             .as_read()
-            .source_chain_records(&alice, true, true)
+            .source_chain_records(&alice, true, true, None, None)
             .await
             .unwrap();
         assert_eq!(public_records[0].entry, RecordEntry::Hidden);
