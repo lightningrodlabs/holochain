@@ -53,7 +53,7 @@ env:
   # pin the sha256 of the assets under the tag they were cut against, so a tag
   # that moved to another commit would silently invalidate that provenance.
   # Bump this whenever the source below changes, kitsune2 rev included.
-  RELEASE_TAG: holochain-0.7.1-mdns.12
+  RELEASE_TAG: holochain-0.7.1-mdns.13
   KITSUNE2_REF: moss-0.16
   KITSUNE2_REV: 32ae2c33842d9f8903986a35e37e87f35fdf28b0
   CARGO_TERM_COLOR: always
@@ -77,8 +77,12 @@ jobs:
             zig: true
           - platform: macos-15-intel
             target: x86_64-apple-darwin
-          - platform: macos-latest
+          # Cross-compiled on the Intel runner. GitHub's macOS arm64 runners
+          # (`macos-latest`) had no capacity for hours on 2026-12-02, and the
+          # job was cancelled unstarted on every attempt.
+          - platform: macos-15-intel
             target: aarch64-apple-darwin
+            cross: true
           - platform: windows-2022
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.platform }}
@@ -156,9 +160,10 @@ jobs:
           "${BUILD[@]}" --release --locked -p holochain_cli --bin hc
 
       - name: Smoke check (native targets only)
-        # aarch64-linux is cross-compiled on an x86_64 runner, so it cannot
-        # be executed here; it is exercised on the target machine instead.
-        if: matrix.target != 'aarch64-unknown-linux-gnu'
+        # aarch64-linux and aarch64-darwin are cross-compiled on x86_64
+        # runners, so they cannot be executed here; they are exercised on the
+        # target machine instead.
+        if: matrix.target != 'aarch64-unknown-linux-gnu' && !matrix.cross
         shell: bash
         run: |
           EXT=""
@@ -416,6 +421,11 @@ jobs:
             'costs CPU per byte at high volume and has no effect on small' \
             'messages. No wire change; `HCP2P_PROTO_VER=1002` is unchanged, so' \
             'mdns.11 and mdns.12 nodes stay on one cohort.' \
+            '' \
+            'What mdns.13 changes over mdns.12: nothing in the source. mdns.11 and' \
+            'mdns.12 were never published, so mdns.13 carries their changes. The' \
+            '`aarch64-apple-darwin` binaries are now cross-compiled on an Intel' \
+            'macOS runner and are not executed in CI.' \
             '' \
             'Sources:' \
             '' \
