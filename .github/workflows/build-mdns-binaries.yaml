@@ -53,9 +53,9 @@ env:
   # pin the sha256 of the assets under the tag they were cut against, so a tag
   # that moved to another commit would silently invalidate that provenance.
   # Bump this whenever the source below changes, kitsune2 rev included.
-  RELEASE_TAG: holochain-0.7.1-mdns.10
+  RELEASE_TAG: holochain-0.7.1-mdns.11
   KITSUNE2_REF: moss-0.16
-  KITSUNE2_REV: 1703ac68aebaf14b173a86dbed4cbaca0d33b736
+  KITSUNE2_REV: 008d234f2dfd673681dda42ae1c2fb1a6eb45c0c
   CARGO_TERM_COLOR: always
 
 concurrency:
@@ -398,6 +398,14 @@ jobs:
             'conductor cannot open it. The kitsune2 rev is unchanged. No wire' \
             'change; `HCP2P_PROTO_VER=1002` is unchanged, so mdns.9 and mdns.10' \
             'nodes stay on one cohort.' \
+            '' \
+            'What mdns.11 changes over mdns.10: kitsune2 moves from iroh 1.4.1 to' \
+            'iroh 1.5.0. A relay URL that names the relay endpoint' \
+            '(`https://host/relay`) is read as the relay root, because iroh 1.5' \
+            'joins `relay` onto the relay URL itself. Relay URLs that are already' \
+            'the root, as Moss uses, are unchanged, and iroh 1.4 relays and peers' \
+            'stay reachable. No wire change; `HCP2P_PROTO_VER=1002` is unchanged,' \
+            'so mdns.10 and mdns.11 nodes stay on one cohort.' \
             '' \
             'Sources:' \
             '' \
