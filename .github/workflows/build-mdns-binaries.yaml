@@ -53,9 +53,9 @@ env:
   # pin the sha256 of the assets under the tag they were cut against, so a tag
   # that moved to another commit would silently invalidate that provenance.
   # Bump this whenever the source below changes, kitsune2 rev included.
-  RELEASE_TAG: holochain-0.7.1-mdns.11
+  RELEASE_TAG: holochain-0.7.1-mdns.12
   KITSUNE2_REF: moss-0.16
-  KITSUNE2_REV: 3af593e26c96295d4e8e101bf7c3b84007631e7b
+  KITSUNE2_REV: 32ae2c33842d9f8903986a35e37e87f35fdf28b0
   CARGO_TERM_COLOR: always
 
 concurrency:
@@ -406,6 +406,16 @@ jobs:
             'the root, as Moss uses, are unchanged, and iroh 1.4 relays and peers' \
             'stay reachable. No wire change; `HCP2P_PROTO_VER=1002` is unchanged,' \
             'so mdns.10 and mdns.11 nodes stay on one cohort.' \
+            '' \
+            'What mdns.12 changes over mdns.11: the iroh transport sends one' \
+            'datagram per system call (UDP segmentation offload is off). On Linux' \
+            'before 6.11 with a network adapter that has no transmit checksum' \
+            'offload, segmented sends fail and iroh 1.5.0 keeps batching, so under' \
+            'load a direct path went silent in one direction and was abandoned' \
+            'once a minute (a Presence stall on the signals carrier). The setting' \
+            'costs CPU per byte at high volume and has no effect on small' \
+            'messages. No wire change; `HCP2P_PROTO_VER=1002` is unchanged, so' \
+            'mdns.11 and mdns.12 nodes stay on one cohort.' \
             '' \
             'Sources:' \
             '' \
