@@ -55,7 +55,7 @@ env:
   # Bump this whenever the source below changes, kitsune2 rev included.
   RELEASE_TAG: holochain-0.7.1-mdns.11
   KITSUNE2_REF: moss-0.16
-  KITSUNE2_REV: 008d234f2dfd673681dda42ae1c2fb1a6eb45c0c
+  KITSUNE2_REV: 3af593e26c96295d4e8e101bf7c3b84007631e7b
   CARGO_TERM_COLOR: always
 
 concurrency:
