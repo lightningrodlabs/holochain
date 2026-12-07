@@ -10,6 +10,25 @@ use crate::models::dht::{
 #[cfg(any(test, feature = "inspection"))]
 use holo_hash::AnyLinkableHash;
 use holo_hash::{AgentPubKey, DhtOpHash};
+use sqlx::SqliteConnection;
+
+/// The most values SQLite binds in one statement on `conn`
+/// (`SQLITE_LIMIT_VARIABLE_NUMBER`): 32,766 in the bundled build, but a
+/// build or a connection can set it lower.
+async fn max_bound_values(conn: &mut SqliteConnection) -> sqlx::Result<usize> {
+    let mut handle = conn.lock_handle().await?;
+    // SAFETY: the handle is the connection's live `sqlite3` pointer, held
+    // exclusively by the lock for this call. A negative new value only reads
+    // the limit and changes nothing.
+    let limit = unsafe {
+        libsqlite3_sys::sqlite3_limit(
+            handle.as_raw_handle().as_ptr(),
+            libsqlite3_sys::SQLITE_LIMIT_VARIABLE_NUMBER,
+            -1,
+        )
+    };
+    Ok(usize::try_from(limit).unwrap_or(0))
+}
 
 impl DbRead<Dht> {
     /// `(hash, basis, size)` for every integrated, locally-validated op
@@ -58,12 +77,22 @@ impl DbRead<Dht> {
 
     /// Subset of `op_hashes` we hold in limbo or as locally-validated
     /// integrated ops (cache-only copies excluded), with their basis hashes.
+    ///
+    /// A gossip round can offer far more ops than one statement can bind
+    /// (one agent's burst of writes lands in a single batch), and a failed
+    /// check drops the whole exchange. So the list is checked in chunks sized
+    /// from this connection's own SQLite bound-value limit.
     pub async fn check_op_hashes_present(
         &self,
         op_hashes: &[Vec<u8>],
     ) -> sqlx::Result<Vec<K2OpPresentRow>> {
         let mut conn = self.timed_conn().await?;
-        sync_queries::check_op_hashes_present(&mut *conn, op_hashes).await
+        let chunk_len = sync_queries::present_check_chunk_len(max_bound_values(&mut conn).await?);
+        let mut present = Vec::new();
+        for chunk in op_hashes.chunks(chunk_len) {
+            present.extend(sync_queries::check_op_hashes_present(&mut *conn, chunk).await?);
+        }
+        Ok(present)
     }
 
     /// Full chain-op rows (joined with `Action` and optional `Entry`) for

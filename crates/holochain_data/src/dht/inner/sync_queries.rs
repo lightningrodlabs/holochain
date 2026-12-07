@@ -250,6 +250,23 @@ where
         .await
 }
 
+/// The tables [`check_op_hashes_present`] looks in, one `UNION` arm each,
+/// each ending where its `hash IN (...)` condition goes.
+/// Every arm binds the whole hash list, so one call binds
+/// `hashes.len() * PRESENT_CHECK_SELECTS.len()` values: see
+/// [`present_check_chunk_len`].
+const PRESENT_CHECK_SELECTS: [&str; 3] = [
+    "SELECT hash, basis_hash FROM LimboChainOp WHERE",
+    "SELECT hash, basis_hash FROM ChainOp WHERE locally_validated = 1 AND",
+    "SELECT hash, warrantee AS basis_hash FROM Warrant WHERE",
+];
+
+/// The most hashes one [`check_op_hashes_present`] call can take when a
+/// statement may bind at most `max_bound_values` values.
+pub(crate) fn present_check_chunk_len(max_bound_values: usize) -> usize {
+    (max_bound_values / PRESENT_CHECK_SELECTS.len()).max(1)
+}
+
 /// Return the subset of `hashes` we already hold in a way that does not need
 /// re-delivery, with their basis hashes — used to decide which ops still
 /// need fetching from peers.
@@ -265,6 +282,9 @@ where
 /// never entered the validation pipeline, and the only way they reach it is
 /// to be re-delivered by gossip. Reporting them as present would suppress
 /// that re-delivery and they would never integrate.
+///
+/// The statement binds every hash once per table, so the caller keeps
+/// `hashes` within [`present_check_chunk_len`] of the connection's limit.
 pub(crate) async fn check_op_hashes_present<'e, E>(
     executor: E,
     hashes: &[Vec<u8>],
@@ -279,35 +299,21 @@ where
     // sqlx doesn't expand `IN (...)` for blob slices directly, so build the
     // UNION across the limbo + locally-validated chain-op tables and the
     // shared warrant content table, binding each hash list in turn.
-    let mut qb: QueryBuilder<Sqlite> =
-        QueryBuilder::new("SELECT hash, basis_hash FROM LimboChainOp WHERE hash IN (");
-    {
-        let mut sep = qb.separated(", ");
-        for h in hashes {
-            sep.push_bind(h);
+    let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new("");
+    for (i, select) in PRESENT_CHECK_SELECTS.iter().enumerate() {
+        if i > 0 {
+            qb.push(" UNION ");
         }
-    }
-    qb.push(
-        ") UNION
-         SELECT hash, basis_hash FROM ChainOp WHERE locally_validated = 1 AND hash IN (",
-    );
-    {
-        let mut sep = qb.separated(", ");
-        for h in hashes {
-            sep.push_bind(h);
+        qb.push(*select);
+        qb.push(" hash IN (");
+        {
+            let mut sep = qb.separated(", ");
+            for h in hashes {
+                sep.push_bind(h);
+            }
         }
+        qb.push(")");
     }
-    qb.push(
-        ") UNION
-         SELECT hash, warrantee AS basis_hash FROM Warrant WHERE hash IN (",
-    );
-    {
-        let mut sep = qb.separated(", ");
-        for h in hashes {
-            sep.push_bind(h);
-        }
-    }
-    qb.push(")");
 
     qb.build_query_as::<K2OpPresentRow>()
         .fetch_all(executor)
@@ -1406,6 +1412,50 @@ mod tests {
         let private = seed_op(db.pool(), 2, STORE_ENTRY, 1, 1000).await;
         let record = seed_op(db.pool(), 3, STORE_RECORD, 1, 3000).await;
         (db, public, private, record)
+    }
+
+    /// A list longer than one statement can bind is still checked: the ops
+    /// held come back, the rest do not, and nothing fails.
+    #[tokio::test]
+    async fn presence_check_takes_more_hashes_than_one_statement_binds() {
+        let (db, public, _private, record) = seed_filter_fixture().await;
+
+        let mut asked: Vec<Vec<u8>> = (0..30_000u32)
+            .map(|i| {
+                let mut h = vec![0xEEu8; 36];
+                h[..4].copy_from_slice(&i.to_be_bytes());
+                h
+            })
+            .collect();
+        asked.insert(7, public.clone());
+        asked.push(record.clone());
+
+        let mut held: Vec<Vec<u8>> = db
+            .as_ref()
+            .check_op_hashes_present(&asked)
+            .await
+            .expect("a long list is checked in chunks")
+            .into_iter()
+            .map(|r| r.hash)
+            .collect();
+        held.sort();
+        let mut expected = vec![public, record];
+        expected.sort();
+        assert_eq!(held, expected);
+    }
+
+    /// A chunk never binds more values than the limit allows, and a limit
+    /// below one hash's worth still makes progress.
+    #[test]
+    fn present_check_chunk_fits_the_limit() {
+        for limit in [32_766, 999, 3, 0] {
+            let chunk = present_check_chunk_len(limit);
+            assert!(chunk >= 1);
+            if limit >= PRESENT_CHECK_SELECTS.len() {
+                assert!(chunk * PRESENT_CHECK_SELECTS.len() <= limit);
+            }
+        }
+        assert_eq!(present_check_chunk_len(32_766), 10_922);
     }
 
     #[tokio::test]
