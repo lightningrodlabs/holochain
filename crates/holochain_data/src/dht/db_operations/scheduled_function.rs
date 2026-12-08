@@ -3,8 +3,29 @@
 use super::super::inner::scheduled_function::{self, InsertScheduledFunction};
 use crate::handles::{DbRead, DbWrite};
 use crate::kind::Dht;
-use holo_hash::AgentPubKey;
+use holo_hash::{AgentPubKey, DnaHash};
 use holochain_timestamp::Timestamp;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+/// Which DNAs may hold scheduled-function rows, so that the scheduler can skip
+/// a DNA that never scheduled anything without querying its database.
+///
+/// `true` means the DNA may hold rows: it is set on every write of a row and
+/// never cleared. `false` means a check found no rows and nothing was written
+/// since. A DNA with no entry has not been checked yet.
+fn scheduling_dnas() -> &'static Mutex<HashMap<DnaHash, bool>> {
+    static DNAS: OnceLock<Mutex<HashMap<DnaHash, bool>>> = OnceLock::new();
+    DNAS.get_or_init(Default::default)
+}
+
+/// Record that `dna_hash` may hold scheduled-function rows.
+pub(crate) fn mark_dna_scheduling(dna_hash: &DnaHash) {
+    scheduling_dnas()
+        .lock()
+        .expect("scheduling_dnas poisoned")
+        .insert(dna_hash.clone(), true);
+}
 
 impl DbRead<Dht> {
     /// Fetch persisted (non-ephemeral) scheduled-function rows for `author` whose
@@ -31,6 +52,35 @@ impl DbRead<Dht> {
         scheduled_function::get_live_scheduled_functions(&mut *conn, author, now).await
     }
 
+    /// Return `true` if the store holds any scheduled-function row, for any author.
+    pub async fn any_scheduled_functions(&self) -> sqlx::Result<bool> {
+        let mut conn = self.timed_conn().await?;
+        scheduled_function::any_scheduled_functions(&mut *conn).await
+    }
+
+    /// Return `false` only if this DNA holds no scheduled-function row.
+    ///
+    /// The first call per DNA checks the database once. After that the answer
+    /// comes from memory: every write of a row marks the DNA, so a DNA that
+    /// never schedules anything costs no query.
+    pub async fn may_have_scheduled_functions(&self) -> sqlx::Result<bool> {
+        let dna_hash = self.identifier().dna_hash();
+        if let Some(known) = scheduling_dnas()
+            .lock()
+            .expect("scheduling_dnas poisoned")
+            .get(dna_hash)
+        {
+            return Ok(*known);
+        }
+        let any = self.any_scheduled_functions().await?;
+        // A write that marked the DNA while the check ran wins over the check.
+        Ok(*scheduling_dnas()
+            .lock()
+            .expect("scheduling_dnas poisoned")
+            .entry(dna_hash.clone())
+            .or_insert(any))
+    }
+
     /// Return `true` if a scheduled-function row exists for the given
     /// `(author, zome_name, scheduled_fn)` tuple, regardless of liveness.
     pub async fn is_function_scheduled(
@@ -50,6 +100,7 @@ impl DbWrite<Dht> {
         &self,
         f: InsertScheduledFunction<'_>,
     ) -> sqlx::Result<u64> {
+        mark_dna_scheduling(self.identifier().dna_hash());
         scheduled_function::upsert_scheduled_function(self.pool(), f).await
     }
 

@@ -178,6 +178,18 @@ where
     Ok(result.rows_affected())
 }
 
+/// Return `true` if the store holds any scheduled-function row at all, for any
+/// author. The scheduler asks this once per tick before it visits each cell.
+pub(crate) async fn any_scheduled_functions<'e, E>(executor: E) -> sqlx::Result<bool>
+where
+    E: Executor<'e, Database = Sqlite>,
+{
+    let row: (i64,) = sqlx::query_as("SELECT EXISTS (SELECT 1 FROM ScheduledFunction)")
+        .fetch_one(executor)
+        .await?;
+    Ok(row.0 != 0)
+}
+
 /// Delete every ephemeral scheduled-function row in the store, regardless of
 /// author or liveness. Returns the number of rows deleted.
 ///
@@ -420,5 +432,83 @@ mod tests {
         })
         .await
         .unwrap();
+    }
+
+    #[tokio::test]
+    async fn any_scheduled_functions_sees_every_kind_of_row() {
+        let payload = b"x";
+        for ephemeral in [true, false] {
+            let db = test_open_db(dht_id()).await.unwrap();
+            assert!(!db.as_ref().any_scheduled_functions().await.unwrap());
+
+            // A row that is not live yet still counts.
+            db.upsert_scheduled_function(InsertScheduledFunction {
+                author: &agent(1),
+                zome_name: "z",
+                scheduled_fn: "f",
+                maybe_schedule: payload,
+                start_at: Timestamp::from_micros(1_000),
+                end_at: Timestamp::from_micros(2_000),
+                ephemeral,
+            })
+            .await
+            .unwrap();
+            assert!(db.as_ref().any_scheduled_functions().await.unwrap());
+
+            db.delete_scheduled_function(&agent(1), "z", "f")
+                .await
+                .unwrap();
+            assert!(!db.as_ref().any_scheduled_functions().await.unwrap());
+        }
+    }
+
+    fn row<'a>(author: &'a AgentPubKey) -> InsertScheduledFunction<'a> {
+        InsertScheduledFunction {
+            author,
+            zome_name: "z",
+            scheduled_fn: "f",
+            maybe_schedule: b"x",
+            start_at: Timestamp::from_micros(1_000),
+            end_at: Timestamp::from_micros(2_000),
+            ephemeral: false,
+        }
+    }
+
+    #[tokio::test]
+    async fn may_have_scheduled_functions_is_false_until_a_row_is_written() {
+        // A DNA hash of its own: the scheduling flag is process-wide.
+        let id = Dht::new(Arc::new(DnaHash::from_raw_36(vec![201u8; 36])));
+        let db = test_open_db(id).await.unwrap();
+        assert!(!db.as_ref().may_have_scheduled_functions().await.unwrap());
+
+        let author = agent(1);
+        db.upsert_scheduled_function(row(&author)).await.unwrap();
+        assert!(db.as_ref().may_have_scheduled_functions().await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn may_have_scheduled_functions_is_set_by_a_transaction_write() {
+        let id = Dht::new(Arc::new(DnaHash::from_raw_36(vec![202u8; 36])));
+        let db = test_open_db(id).await.unwrap();
+        assert!(!db.as_ref().may_have_scheduled_functions().await.unwrap());
+
+        let author = agent(1);
+        let mut tx = db.begin().await.unwrap();
+        tx.upsert_scheduled_function(row(&author)).await.unwrap();
+        tx.commit().await.unwrap();
+        assert!(db.as_ref().may_have_scheduled_functions().await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn may_have_scheduled_functions_finds_rows_written_before_the_first_check() {
+        // Stands in for rows persisted before a conductor restart: they are in
+        // the database before this process first asks about the DNA.
+        let id = Dht::new(Arc::new(DnaHash::from_raw_36(vec![203u8; 36])));
+        let db = test_open_db(id).await.unwrap();
+        let author = agent(1);
+        super::upsert_scheduled_function(db.pool(), row(&author))
+            .await
+            .unwrap();
+        assert!(db.as_ref().may_have_scheduled_functions().await.unwrap());
     }
 }

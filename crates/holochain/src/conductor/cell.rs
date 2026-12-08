@@ -223,6 +223,19 @@ impl Cell {
     }
 
     pub(super) async fn dispatch_scheduled_fns(self: Arc<Self>, now: Timestamp) {
+        // Most DNAs never schedule a function: skip their database entirely.
+        // An error counts as "may have", so the tick runs in full.
+        match self
+            .space
+            .dht_store
+            .as_read()
+            .may_have_scheduled_functions()
+            .await
+        {
+            Ok(false) => return,
+            Ok(true) => {}
+            Err(e) => error!("error checking for scheduled fns: {:?}", e),
+        }
         let author = self.id.agent_pubkey().clone();
         self.space
             .dht_store

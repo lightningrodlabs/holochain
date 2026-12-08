@@ -25,6 +25,9 @@ impl TxWrite<Dht> {
         &mut self,
         f: InsertScheduledFunction<'_>,
     ) -> sqlx::Result<u64> {
+        super::super::db_operations::scheduled_function::mark_dna_scheduling(
+            self.identifier().dna_hash(),
+        );
         scheduled_function::upsert_scheduled_function(self.conn_mut(), f).await
     }
 

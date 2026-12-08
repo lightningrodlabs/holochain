@@ -56,6 +56,13 @@ impl DhtStore<DbRead<Dht>> {
         Ok(self.db().get_used_size().await?)
     }
 
+    /// Returns `false` only if this DNA holds no scheduled-function row. After
+    /// the first check per DNA the answer comes from memory, so a scheduler tick
+    /// costs a DNA that never schedules anything no query.
+    pub async fn may_have_scheduled_functions(&self) -> StateQueryResult<bool> {
+        Ok(self.db().may_have_scheduled_functions().await?)
+    }
+
     /// Returns `true` if a scheduled-function row exists for `author` and
     /// `scheduled_fn`, regardless of liveness — i.e. whether the current time
     /// falls within the row's `[start_at, end_at]` window.
