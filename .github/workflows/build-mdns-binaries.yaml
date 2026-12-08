@@ -53,7 +53,7 @@ env:
   # pin the sha256 of the assets under the tag they were cut against, so a tag
   # that moved to another commit would silently invalidate that provenance.
   # Bump this whenever the source below changes, kitsune2 rev included.
-  RELEASE_TAG: holochain-0.7.1-mdns.15
+  RELEASE_TAG: holochain-0.7.1-mdns.16
   KITSUNE2_REF: moss-0.16
   KITSUNE2_REV: 32ae2c33842d9f8903986a35e37e87f35fdf28b0
   CARGO_TERM_COLOR: always
@@ -441,6 +441,13 @@ jobs:
             'drops from about 0.5 % to about 0.06 % of a core per cell. No wire' \
             'change; `HCP2P_PROTO_VER=1002` is unchanged, so mdns.14 and mdns.15' \
             'nodes stay on one cohort.' \
+            '' \
+            'What mdns.16 changes over mdns.15: a conductor state change (enable,' \
+            'disable, install or uninstall an app) takes the conductor database write' \
+            'lock before it reads the state. Before, a zome call that recorded its' \
+            'nonce between the read and the write made the change fail with' \
+            '"database is locked". No wire change; `HCP2P_PROTO_VER=1002` is' \
+            'unchanged, so mdns.15 and mdns.16 nodes stay on one cohort.' \
             '' \
             'Sources:' \
             '' \
