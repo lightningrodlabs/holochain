@@ -1,20 +1,62 @@
-//! End-to-end test: two SweetConductors gossiping over Reticulum.
+//! Reticulum conductor tests.
 //!
-//! Uses the in-process `SweetReticulumRendezvous` loopback bridge to
-//! wire two `rns_transport::Transport` instances together, then builds
-//! two `SweetConductor`s each with their own pre-built `ReticulumNode`.
-//! Install a simple DNA on both, commit an entry on A, and assert B
-//! can read it — proving the full kitsune2 + holochain stack works
-//! over Reticulum end-to-end.
+//! - `single_conductor_from_config`: one conductor builds its Reticulum
+//!   node from the conductor config and installs and calls an app. Runs
+//!   under either backend feature.
+//! - `two_conductors_over_reticulum` (LXMF backend only): uses the
+//!   in-process `SweetReticulumRendezvous` loopback bridge to wire two
+//!   `rns_transport::Transport` instances together, then builds two
+//!   `SweetConductor`s each with their own pre-built `ReticulumNode`.
+//!   Install a simple DNA on both, commit an entry on A, and assert B
+//!   can read it — proving the full kitsune2 + holochain stack works
+//!   over Reticulum end-to-end.
 
-#![cfg(feature = "transport-reticulum")]
+#![cfg(feature = "transport-reticulum-any")]
 
 use hdk::prelude::*;
 use holochain::sweettest::*;
 use holochain::test_utils::inline_zomes::simple_create_read_zome;
+use holochain_conductor_api::conductor::ReticulumInterfaceConfig;
+#[cfg(feature = "transport-reticulum")]
 use holochain_conductor_api::conductor::{
-    ConductorConfig, NetworkConfig, ReticulumInterfaceConfig, ReticulumTransportConfig,
+    ConductorConfig, NetworkConfig, ReticulumTransportConfig,
 };
+
+/// A conductor whose Reticulum node is built by
+/// `ReticulumNode::from_config` from its conductor config, with one TCP
+/// server interface on loopback, starts, installs an app and serves zome
+/// calls.
+#[tokio::test(flavor = "multi_thread")]
+async fn single_conductor_from_config() {
+    holochain_trace::test_run();
+
+    let bind = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.local_addr().unwrap().to_string()
+    };
+    let config = SweetConductorConfig::reticulum_mesh(
+        vec![ReticulumInterfaceConfig::TcpServer { bind }],
+        false,
+    );
+    let mut conductor =
+        SweetConductor::create_with_defaults(config, None, None::<DynSweetRendezvous>).await;
+
+    let k2 = conductor.get_config().network.to_k2_config().unwrap();
+    assert!(
+        k2.get("reticulumTransport").is_some(),
+        "conductor should run with a reticulumTransport block: {k2}"
+    );
+
+    let dna_file = SweetDnaFile::unique_from_inline_zomes(("simple", simple_create_read_zome()))
+        .await
+        .0;
+    let app = conductor.setup_app("app", &[dna_file]).await.unwrap();
+    let (alice,) = app.into_tuple();
+
+    let hash: ActionHash = conductor.call(&alice.zome("simple"), "create", ()).await;
+    let record: Option<Record> = conductor.call(&alice.zome("simple"), "read", hash).await;
+    assert!(record.is_some(), "alice should read her own entry");
+}
 
 /// End-to-end: two `SweetConductor`s gossip a committed entry over
 /// an in-process `rns_transport` loopback bridge. Passes in ~2-3s.
@@ -29,6 +71,7 @@ use holochain_conductor_api::conductor::{
 /// value, so discovery degrades but doesn't block. Pre-exchanging
 /// peer info sidesteps that variability and keeps this test
 /// deterministic.
+#[cfg(feature = "transport-reticulum")]
 #[tokio::test(flavor = "multi_thread")]
 async fn two_conductors_over_reticulum() {
     holochain_trace::test_run();

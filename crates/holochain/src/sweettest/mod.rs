@@ -19,6 +19,8 @@ mod sweet_cell;
 mod sweet_conductor;
 mod sweet_conductor_batch;
 mod sweet_conductor_config;
+#[cfg(feature = "transport-reticulum-any")]
+mod sweet_conductor_config_reticulum;
 mod sweet_conductor_handle;
 pub mod sweet_consistency;
 mod sweet_dna;
