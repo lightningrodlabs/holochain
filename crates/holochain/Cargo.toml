@@ -101,7 +101,7 @@ holochain_test_wasm_common = { version = "^0.7.1", path = "../test_utils/wasm_co
 unwrap_to = { version = "0.1.0", optional = true }
 kitsune2_bootstrap_srv = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0", default-features = false, optional = true }
 kitsune2_transport_reticulum = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0", default-features = false, optional = true }
-reticulum-rs-transport = { version = "0.2.0", optional = true }
+reticulum-rs-transport = { version = "0.17.0", optional = true }
 rand_core = { version = "0.6", optional = true }
 schemars = "0.9"
 
