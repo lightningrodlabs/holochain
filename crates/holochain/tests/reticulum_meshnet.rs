@@ -248,20 +248,11 @@ async fn meshnet_three_conductors_line() {
 }
 
 /// The line test on the LXMF backend.
-///
-/// Ignored: it failed in 6 of 8 local runs. In failing runs only C
-/// opens a Reticulum link (A is the link responder, a single link). C
-/// reads A's entry only after about 42 s (the hello exchange timeout of
-/// 10 s plus the 30 s minimum retry backoff), and A never initiates
-/// gossip with C, so C's ops never reach A and consistency fails. In
-/// passing runs both sides open a link and the test takes about 6 s.
-/// The Beechat backend passes with a single link.
 #[cfg(all(
     feature = "transport-reticulum",
     not(feature = "transport-reticulum-beechat")
 ))]
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "LXMF single-link hello/gossip stall; see doc comment"]
 async fn meshnet_three_conductors_line_lxmf() {
     holochain_trace::test_run();
     assert!(
