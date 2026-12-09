@@ -7,6 +7,13 @@
 //! that does not fit an announce is announced as a stub, and receivers
 //! fetch the full signed info over the space's link.
 //!
+//! Known difference from real conductors: the line and multicast tests
+//! force full storage arcs (`declare_full_arcs`). Real conductors start
+//! with an empty arc that grows over time; without the forced arcs the
+//! line test reached consistency only after about 60 s here.
+//! `meshnet_three_conductors_line_natural_arcs` (ignored) runs without
+//! them.
+//!
 //! - `meshnet_three_conductors_line*`: A -- B -- C over TCP. B has only
 //!   a `TcpServer` interface with Reticulum transport mode on. A and C
 //!   each have only a `TcpClient` interface to B, so B is the only path
@@ -186,8 +193,19 @@ async fn declare_full_arcs(conductors: &[&SweetConductor], cells: &[&SweetCell])
 ///
 /// Returns whether C read A's entry within `timeout`. With `relay`
 /// false, B runs with transport mode off; the negative control expects
-/// C never to read the entry then.
+/// C never to read the entry then. Forces full arcs and waits 60 s for
+/// consistency.
 async fn line(relay: bool, timeout: Duration) -> bool {
+    line_with(relay, timeout, true, Duration::from_secs(60)).await
+}
+
+/// [`line`] with a choice of forced full arcs and consistency window.
+async fn line_with(
+    relay: bool,
+    timeout: Duration,
+    full_arcs: bool,
+    consistency_window: Duration,
+) -> bool {
     let b_addr = free_local_addr();
     let b_interfaces = vec![ReticulumInterfaceConfig::TcpServer {
         bind: b_addr.clone(),
@@ -226,14 +244,20 @@ async fn line(relay: bool, timeout: Duration) -> bool {
         .await
         .unwrap()
         .into_tuple();
-    declare_full_arcs(&[&conductor_a, &conductor_c], &[&alice, &carol]).await;
+    if full_arcs {
+        declare_full_arcs(&[&conductor_a, &conductor_c], &[&alice, &carol]).await;
+    }
 
     let hash: ActionHash = conductor_a.call(&alice.zome("simple"), "create", ()).await;
 
     if !read_within("C", &conductor_c, &carol, &hash, timeout).await {
         return false;
     }
-    await_consistency_s(60, [&alice, &carol]).await.unwrap();
+    let start = Instant::now();
+    await_consistency_s(consistency_window, [&alice, &carol])
+        .await
+        .unwrap();
+    tracing::info!("consistency reached after {:?}", start.elapsed());
     true
 }
 
@@ -243,6 +267,20 @@ async fn meshnet_three_conductors_line() {
     holochain_trace::test_run();
     assert!(
         line(true, READ_TIMEOUT).await,
+        "C did not read A's entry within {READ_TIMEOUT:?}"
+    );
+}
+
+/// The Beechat line test without forced full arcs, as real conductors
+/// run: storage arcs start empty and grow. Consistency took about 60 s
+/// in local runs, so the window is 180 s.
+#[cfg(feature = "transport-reticulum-beechat")]
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "natural arc growth makes consistency take about 60 s; run with --ignored"]
+async fn meshnet_three_conductors_line_natural_arcs() {
+    holochain_trace::test_run();
+    assert!(
+        line_with(true, READ_TIMEOUT, false, Duration::from_secs(180)).await,
         "C did not read A's entry within {READ_TIMEOUT:?}"
     );
 }
