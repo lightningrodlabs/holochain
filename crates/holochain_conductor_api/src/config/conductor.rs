@@ -825,18 +825,20 @@ mod tests {
     #[cfg(feature = "kitsune2_transport_reticulum")]
     #[test]
     fn reticulum_config_round_trips_through_to_k2_config() {
-        let mut network = NetworkConfig::default();
-        network.reticulum = Some(ReticulumTransportConfig {
-            interfaces: vec![ReticulumInterfaceConfig::TcpClient {
-                target: "127.0.0.1:4242".into(),
-            }],
-            identity_path: None,
-            max_frame_bytes: 65536,
-            connect_timeout_s: 30,
-            announce_interval_s: 300,
-            link_idle_timeout_s: 600,
+        let network = NetworkConfig {
+            reticulum: Some(ReticulumTransportConfig {
+                interfaces: vec![ReticulumInterfaceConfig::TcpClient {
+                    target: "127.0.0.1:4242".into(),
+                }],
+                identity_path: None,
+                max_frame_bytes: 65536,
+                connect_timeout_s: 30,
+                announce_interval_s: 300,
+                link_idle_timeout_s: 600,
+                ..Default::default()
+            }),
             ..Default::default()
-        });
+        };
 
         let k2 = network.to_k2_config().unwrap();
         let module = k2
@@ -851,7 +853,10 @@ mod tests {
                 .map(Vec::len),
             Some(1)
         );
-        assert_eq!(module.get("maxFrameBytes").and_then(|v| v.as_u64()), Some(65536));
+        assert_eq!(
+            module.get("maxFrameBytes").and_then(|v| v.as_u64()),
+            Some(65536)
+        );
     }
 
     #[cfg(feature = "kitsune2_transport_reticulum")]

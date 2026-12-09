@@ -44,8 +44,7 @@ pub struct ConductorBuilder {
     /// sharing an `rns_transport::Transport` across in-process
     /// conductors via a loopback bridge.
     #[cfg(feature = "transport-reticulum-any")]
-    pub reticulum_node:
-        Option<std::sync::Arc<kitsune2_transport_reticulum::ReticulumNode>>,
+    pub reticulum_node: Option<std::sync::Arc<kitsune2_transport_reticulum::ReticulumNode>>,
 }
 
 impl ConductorBuilder {

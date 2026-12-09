@@ -202,7 +202,7 @@ impl SweetConductor {
     /// Create a SweetConductor whose p2p actor uses the given pre-built
     /// Reticulum node instead of building one from the network config.
     ///
-    /// See [`SweetReticulumRendezvous`] for a set of in-process nodes wired
+    /// See `SweetReticulumRendezvous` (LXMF backend) for a set of in-process nodes wired
     /// to each other.
     #[cfg(feature = "transport-reticulum-any")]
     pub async fn from_config_reticulum<C>(

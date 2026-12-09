@@ -136,8 +136,7 @@ pub struct HolochainP2pConfig {
     ///
     /// Only consulted when a reticulum backend is compiled in.
     #[cfg(feature = "transport-reticulum-any")]
-    pub reticulum_node:
-        Option<std::sync::Arc<kitsune2_transport_reticulum::ReticulumNode>>,
+    pub reticulum_node: Option<std::sync::Arc<kitsune2_transport_reticulum::ReticulumNode>>,
 
     /// The compat params to use.
     pub compat: NetworkCompatParams,

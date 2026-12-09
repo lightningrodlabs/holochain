@@ -69,17 +69,12 @@ async fn two_conductors_over_reticulum() {
     };
 
     let mut conductors =
-        SweetConductorBatch::from_configs_reticulum([mk_config(), mk_config()], &rendezvous)
-            .await;
+        SweetConductorBatch::from_configs_reticulum([mk_config(), mk_config()], &rendezvous).await;
 
-    let dna_file =
-        SweetDnaFile::unique_from_inline_zomes(("simple", simple_create_read_zome()))
-            .await
-            .0;
-    let apps = conductors
-        .setup_app("app", &[dna_file])
+    let dna_file = SweetDnaFile::unique_from_inline_zomes(("simple", simple_create_read_zome()))
         .await
-        .unwrap();
+        .0;
+    let apps = conductors.setup_app("app", &[dna_file]).await.unwrap();
     let ((alice,), (bobbo,)) = apps.into_tuples();
 
     // Full storage arcs on both peers.
