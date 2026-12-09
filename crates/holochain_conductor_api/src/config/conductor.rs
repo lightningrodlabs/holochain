@@ -613,6 +613,17 @@ impl NetworkConfig {
                 // the "unused parameter" warning.
                 module_config.remove("irohTransport");
                 module_config.remove("coreBootstrap");
+
+                // mDNS LAN discovery announces and dials iroh peer urls,
+                // which a Reticulum node cannot reach, and the iroh LAN
+                // address lookup it relies on is stripped above. Turn the
+                // module off, warning if the user had set it.
+                Self::insert_module_config(
+                    module_config,
+                    "mdnsBootstrap",
+                    "enabled",
+                    serde_json::Value::Bool(false),
+                )?;
             }
         } else {
             return Err(ConductorConfigError::InvalidNetworkConfig(
@@ -644,10 +655,7 @@ impl NetworkConfig {
         Ok(())
     }
 
-    // Helper function for injecting a key-value pair into a module's configuration.
-    // Unused when `kitsune2_transport_reticulum` is compiled in (the iroh
-    // blocks that call it are cfg-gated out).
-    #[cfg_attr(feature = "kitsune2_transport_reticulum", allow(dead_code))]
+    // Helper function for injecting a key-value pair into a module's configuration
     fn insert_module_config(
         module_config: &mut serde_json::Map<String, serde_json::Value>,
         module: &str,
@@ -844,6 +852,36 @@ mod tests {
             Some(1)
         );
         assert_eq!(module.get("maxFrameBytes").and_then(|v| v.as_u64()), Some(65536));
+    }
+
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[test]
+    fn reticulum_turns_off_mdns_bootstrap() {
+        let network = NetworkConfig {
+            advanced: Some(serde_json::json!({
+                "mdnsBootstrap": { "enabled": true },
+                "irohTransport": { "enableLanDiscovery": true },
+            })),
+            ..Default::default()
+        };
+
+        let k2 = network.to_k2_config().unwrap();
+        assert_eq!(
+            k2.pointer("/mdnsBootstrap/enabled"),
+            Some(&serde_json::Value::Bool(false))
+        );
+        assert!(k2.get("irohTransport").is_none());
+        assert!(k2.get("coreBootstrap").is_none());
+    }
+
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[test]
+    fn reticulum_turns_off_mdns_bootstrap_when_unset() {
+        let k2 = NetworkConfig::default().to_k2_config().unwrap();
+        assert_eq!(
+            k2.pointer("/mdnsBootstrap/enabled"),
+            Some(&serde_json::Value::Bool(false))
+        );
     }
 
     #[test]

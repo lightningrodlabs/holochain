@@ -14,6 +14,11 @@ and bootstrap modules instead of iroh and the HTTP bootstrap client. The
 iroh crates are still linked in, but they are not used. Selection happens
 via Cargo features, not via runtime config.
 
+A reticulum-built binary also turns off mDNS LAN discovery
+(`mdnsBootstrap.enabled` is forced to `false`, with a warning if the
+config set it): that module announces and dials iroh peer urls, which a
+Reticulum node cannot reach.
+
 ## Backends
 
 There are two Rust Reticulum implementations, exposed as
