@@ -3,10 +3,9 @@
 //! Every conductor builds its Reticulum node from its conductor config
 //! (`ReticulumNode::from_config`, no injected node). There is no
 //! bootstrap server, no relay server, no signal server and no mDNS:
-//! conductors find each other's Reticulum paths and identities through
-//! announces. Agent infos are handed over in-process (see
-//! `share_agent_infos`), because Holochain agent infos do not fit
-//! in an announce.
+//! conductors find each other only through Reticulum. An agent info
+//! that does not fit an announce is announced as a stub, and receivers
+//! fetch the full signed info over the space's link.
 //!
 //! - `meshnet_three_conductors_line*`: A -- B -- C over TCP. B has only
 //!   a `TcpServer` interface with Reticulum transport mode on. A and C
@@ -170,29 +169,17 @@ async fn simple_dna() -> DnaFile {
         .0
 }
 
-/// Declare full storage arcs and hand every conductor the agent infos
-/// of the others.
+/// Declare a full storage arc for each cell's agent.
 ///
-/// This stands in for announce-borne agent infos. kitsune2's Reticulum
-/// transport puts the signed agent info in the space destination's
-/// announce `app_data`, which holds at most 316 bytes. A Holochain agent
-/// info (32-byte DNA hash space and agent key, both random) encodes to
-/// 317-333 bytes in these tests, so `ReticulumBootstrap::put` refuses it
-/// ("announce wire: encoded N bytes exceeds MAX_ENCODED_BYTES 316") and
-/// peers never learn each other's agent infos. The announce itself
-/// still goes out, so Reticulum paths and identities are still learned
-/// over the mesh; only the agent info is injected here. Every byte of
-/// Holochain traffic still travels over Reticulum.
-async fn share_agent_infos(conductors: &[&SweetConductor], cells: &[&SweetCell]) {
+/// Holochain agents start with an empty storage arc that grows over
+/// time. Without this, A holds C's ops only once its arc has grown,
+/// which took about 58 s of the 60 s consistency window in local runs.
+async fn declare_full_arcs(conductors: &[&SweetConductor], cells: &[&SweetCell]) {
     for (conductor, cell) in conductors.iter().zip(cells) {
         conductor
             .declare_full_storage_arcs(cell.cell_id().dna_hash())
             .await;
     }
-    assert!(
-        SweetConductor::exchange_peer_info(conductors.iter().copied()).await,
-        "every conductor should hold an agent info for every other"
-    );
 }
 
 /// A -- B -- C over TCP with B as the only Reticulum relay.
@@ -239,7 +226,7 @@ async fn line(relay: bool, timeout: Duration) -> bool {
         .await
         .unwrap()
         .into_tuple();
-    share_agent_infos(&[&conductor_a, &conductor_c], &[&alice, &carol]).await;
+    declare_full_arcs(&[&conductor_a, &conductor_c], &[&alice, &carol]).await;
 
     let hash: ActionHash = conductor_a.call(&alice.zome("simple"), "create", ()).await;
 
@@ -339,7 +326,7 @@ async fn meshnet_three_conductors_multicast() {
             .into_tuple();
         cells.push(cell);
     }
-    share_agent_infos(
+    declare_full_arcs(
         &conductors.iter().collect::<Vec<_>>(),
         &cells.iter().collect::<Vec<_>>(),
     )
