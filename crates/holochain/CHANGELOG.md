@@ -27,6 +27,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `network.reticulum` block in `ConductorConfig`; the existing
   `bootstrap_url` and `relay_url` settings are ignored because Reticulum
   uses announce-driven peer discovery. The default transport remains iroh.
+- Add opt-in `transport-reticulum-beechat` feature, which runs the same
+  Reticulum transport on the Beechat `reticulum` crate instead of the
+  LXMF-rs stack that `transport-reticulum` uses. If both features are
+  enabled, the Beechat backend is used.
+- A binary built with either Reticulum feature needs a
+  `network.reticulum` block and fails at startup without one. It turns
+  off mDNS LAN discovery (`mdnsBootstrap.enabled`) even when the config
+  enables it, because mDNS announces and dials iroh peer urls, which a
+  Reticulum node cannot reach.
 
 ## 0.7.1
 

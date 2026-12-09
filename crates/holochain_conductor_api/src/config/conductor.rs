@@ -355,11 +355,13 @@ pub struct NetworkConfig {
 
     /// Reticulum transport configuration.
     ///
-    /// Only consulted when the `transport-reticulum` or
-    /// `transport-reticulum-beechat` feature is enabled.
-    /// When set, the conductor will run all networking over Reticulum
-    /// instead of the iroh transport, and `bootstrap_url` and `relay_url`
-    /// are ignored (Reticulum uses announce-driven peer discovery).
+    /// Only present when the `transport-reticulum` or
+    /// `transport-reticulum-beechat` feature is enabled. A binary built
+    /// with either feature runs all networking over Reticulum, never over
+    /// iroh, and fails at startup if this field is unset, because the
+    /// Reticulum transport needs its interface list. `bootstrap_url` and
+    /// `relay_url` are ignored (Reticulum uses announce-driven peer
+    /// discovery), and mDNS LAN discovery is turned off.
     ///
     /// kitsune2 derives its `JsonSchema` with schemars 1.x, which is a
     /// different trait from Holochain's schemars 0.9, so the schema of this
