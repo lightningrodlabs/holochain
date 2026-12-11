@@ -77,12 +77,12 @@ jobs:
             zig: true
           - platform: macos-15-intel
             target: x86_64-apple-darwin
-          # Cross-compiled on the Intel runner. GitHub's macOS arm64 runners
-          # (`macos-latest`) had no capacity for hours on 2026-12-02, and the
-          # job was cancelled unstarted on every attempt.
-          - platform: macos-15-intel
+          # Built on the organization's own Apple Silicon runner. GitHub's
+          # hosted macOS runners, arm64 and Intel, repeatedly had no capacity
+          # and cancelled the job unstarted. The runner needs rustup and the
+          # Xcode command line tools.
+          - platform: [self-hosted, macOS, ARM64]
             target: aarch64-apple-darwin
-            cross: true
           - platform: windows-2022
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.platform }}
@@ -160,10 +160,9 @@ jobs:
           "${BUILD[@]}" --release --locked -p holochain_cli --bin hc
 
       - name: Smoke check (native targets only)
-        # aarch64-linux and aarch64-darwin are cross-compiled on x86_64
-        # runners, so they cannot be executed here; they are exercised on the
-        # target machine instead.
-        if: matrix.target != 'aarch64-unknown-linux-gnu' && !matrix.cross
+        # aarch64-linux is cross-compiled on an x86_64 runner, so it cannot be
+        # executed here; it is exercised on the target machine instead.
+        if: matrix.target != 'aarch64-unknown-linux-gnu'
         shell: bash
         run: |
           EXT=""
@@ -458,7 +457,9 @@ jobs:
             'lock, not a pid file). Use it with the lair-keystore binary of the stock' \
             'holochain 0.7.2 release. The other 0.7.2 fixes were already in mdns.9' \
             'and mdns.10. No wire change; `HCP2P_PROTO_VER=1002` is unchanged, so' \
-            'mdns.16 and mdns.17 nodes stay on one cohort.' \
+            'mdns.16 and mdns.17 nodes stay on one cohort. The' \
+            '`aarch64-apple-darwin` binaries are built natively on a self-hosted' \
+            'Apple Silicon runner and are executed in CI again.' \
             '' \
             'Sources:' \
             '' \
