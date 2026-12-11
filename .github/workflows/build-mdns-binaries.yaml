@@ -1,5 +1,5 @@
 # Builds release `holochain` and `hc` binaries for the five platforms Moss
-# ships for, from this branch (Holochain 0.7.1 + the kitsune2 hello/PoK
+# ships for, from this branch (Holochain 0.7.2 + the kitsune2 hello/PoK
 # access module + mDNS LAN discovery), and publishes them to a prerelease on
 # this fork.
 #
@@ -40,7 +40,7 @@ name: build-mdns-binaries
 on:
   workflow_dispatch:
   push:
-    branches: [moss-0.16, moss-0.16-0.7.1]
+    branches: [moss-0.16, moss-0.16-0.7.1, moss-0.16-0.7.2]
 
 env:
   # Tag policy, enforced by the release job below:
@@ -53,7 +53,7 @@ env:
   # pin the sha256 of the assets under the tag they were cut against, so a tag
   # that moved to another commit would silently invalidate that provenance.
   # Bump this whenever the source below changes, kitsune2 rev included.
-  RELEASE_TAG: holochain-0.7.1-mdns.16
+  RELEASE_TAG: holochain-0.7.2-mdns.17
   KITSUNE2_REF: moss-0.16
   KITSUNE2_REV: 32ae2c33842d9f8903986a35e37e87f35fdf28b0
   CARGO_TERM_COLOR: always
@@ -283,7 +283,7 @@ jobs:
           # printf rather than a heredoc: heredoc bodies have to sit at
           # column 0, which would terminate this YAML block scalar.
           printf '%s\n' \
-            'Field-test build of Holochain 0.7.1 with the kitsune2 hello/proof-of-knowledge' \
+            'Field-test build of Holochain 0.7.2 with the kitsune2 hello/proof-of-knowledge' \
             'access module **plus mDNS LAN discovery**. **Not a Holochain release and not' \
             'for general use** -- it network-partitions from stock Holochain 0.7 by design.' \
             '' \
@@ -449,6 +449,17 @@ jobs:
             '"database is locked". No wire change; `HCP2P_PROTO_VER=1002` is' \
             'unchanged, so mdns.15 and mdns.16 nodes stay on one cohort.' \
             '' \
+            'What mdns.17 changes over mdns.16: the Holochain base moves from 0.7.1' \
+            'to the 0.7.2 release. New over mdns.16: the scheduled-function fixes' \
+            '(holochain/holochain#6077: a schedule requested while a scheduler pass' \
+            'or a persisted invocation runs is no longer lost), a source-chain query' \
+            'whose action-type list is longer than the SQLite bind limit, and lair' \
+            '0.9.0 for the in-process keystore (the store is guarded by an OS file' \
+            'lock, not a pid file). Use it with the lair-keystore binary of the stock' \
+            'holochain 0.7.2 release. The other 0.7.2 fixes were already in mdns.9' \
+            'and mdns.10. No wire change; `HCP2P_PROTO_VER=1002` is unchanged, so' \
+            'mdns.16 and mdns.17 nodes stay on one cohort.' \
+            '' \
             'Sources:' \
             '' \
             "- holochain: https://github.com/lightningrodlabs/holochain/tree/${GITHUB_REF_NAME} (\`${GITHUB_SHA}\`)" \
@@ -464,7 +475,7 @@ jobs:
           gh release create "$RELEASE_TAG" \
             --target "${{ github.sha }}" \
             --prerelease \
-            --title "Holochain 0.7.1 + kitsune2 hello/PoK + mDNS LAN discovery (field test, ${RELEASE_TAG#holochain-0.7.1-})" \
+            --title "Holochain 0.7.2 + kitsune2 hello/PoK + mDNS LAN discovery (field test, ${RELEASE_TAG#holochain-0.7.2-})" \
             --notes-file notes.md
 
       - name: Upload assets (clobber makes re-runs of this tag idempotent)

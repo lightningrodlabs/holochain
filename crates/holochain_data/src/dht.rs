@@ -209,6 +209,11 @@ mod tests {
         );
         assert!(fetch(Some(vec![ActionType::Create]), None).await.is_empty());
         assert!(fetch(Some(vec![]), None).await.is_empty());
+        // A list longer than SQLite's bind parameter limit still works.
+        assert_eq!(
+            fetch(Some(vec![ActionType::Dna; 40_000]), None).await,
+            inserted[..1]
+        );
         assert_eq!(fetch(None, Some((2, 3))).await, inserted[2..=3]);
         assert_eq!(
             fetch(Some(vec![ActionType::InitZomesComplete]), Some((0, 1))).await,

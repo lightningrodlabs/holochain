@@ -24,9 +24,8 @@ use holochain_types::warrant::WarrantOp;
 use holochain_zome_types::prelude::{
     Action, ActionData, ActionType, CapAccess, CapGrant, CapSecret, ChainFilter, ChainFork,
     ChainHead, ChainQueryFilter, ChainStatus, Entry, EntryType, EntryVisibility,
-    GrantConstraintType,
-    HighestObserved, LimitConditions, LinkTag, LinkTypeFilter, Record, RecordEntry, RecordValidity,
-    SignedActionHashed, SignedWarrant, ValidationReceiptSet,
+    GrantConstraintType, HighestObserved, LimitConditions, LinkTag, LinkTypeFilter, Record,
+    RecordEntry, RecordValidity, SignedActionHashed, SignedWarrant, ValidationReceiptSet,
 };
 use holochain_zome_types::validate::ValidationStatus;
 use std::collections::{HashMap, HashSet};
@@ -7027,7 +7026,7 @@ mod tests {
                     .entry
                     .into_option(),
                 Self::Query => store
-                    .source_chain_records(author, true, false)
+                    .source_chain_records(author, true, false, None, None)
                     .await
                     .unwrap()
                     .pop()
@@ -7150,7 +7149,7 @@ mod tests {
         );
         let public_records = store
             .as_read()
-            .source_chain_records(&alice, true, true)
+            .source_chain_records(&alice, true, true, None, None)
             .await
             .unwrap();
         assert_eq!(public_records[0].entry, RecordEntry::Hidden);
