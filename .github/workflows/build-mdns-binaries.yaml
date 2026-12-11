@@ -137,11 +137,22 @@ jobs:
           echo "OPENSSL_SRC_PERL=C:/Strawberry/perl/bin/perl.exe" >> "$GITHUB_ENV"
           C:/Strawberry/perl/bin/perl.exe --version
 
+      # Hosted runners start empty, so they restore a saved cache.
       - name: Cargo cache
+        if: runner.environment == 'github-hosted'
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
           cache-on-failure: true
+
+      # A self-hosted runner keeps its build directory between runs instead.
+      # Saving the cache from the self-hosted Mac uploads for far longer than
+      # the build takes and holds the runner. The directory is outside the
+      # checkout, because actions/checkout's clean step deletes target/.
+      - name: Persistent build directory (self-hosted)
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        run: echo "CARGO_TARGET_DIR=$HOME/.cache/holochain-mdns/target" >> "$GITHUB_ENV"
 
       - name: Build holochain + hc (release)
         shell: bash
@@ -167,8 +178,8 @@ jobs:
         run: |
           EXT=""
           if [ "${{ runner.os }}" = "Windows" ]; then EXT=".exe"; fi
-          "target/${{ matrix.target }}/release/holochain${EXT}" --version
-          "target/${{ matrix.target }}/release/hc${EXT}" --version
+          "${CARGO_TARGET_DIR:-target}/${{ matrix.target }}/release/holochain${EXT}" --version
+          "${CARGO_TARGET_DIR:-target}/${{ matrix.target }}/release/hc${EXT}" --version
 
       - name: Report glibc ceiling (linux)
         if: runner.os == 'Linux'
@@ -178,7 +189,7 @@ jobs:
           # and would refuse the cross-compiled aarch64 binary.
           for b in holochain hc; do
             echo "== $b =="
-            readelf -W --dyn-syms "target/${{ matrix.target }}/release/$b" \
+            readelf -W --dyn-syms "${CARGO_TARGET_DIR:-target}/${{ matrix.target }}/release/$b" \
               | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -5
           done
 
@@ -190,7 +201,7 @@ jobs:
           EXT=""
           if [ "${{ runner.os }}" = "Windows" ]; then EXT=".exe"; fi
           for b in holochain hc; do
-            cp "target/${{ matrix.target }}/release/${b}${EXT}" \
+            cp "${CARGO_TARGET_DIR:-target}/${{ matrix.target }}/release/${b}${EXT}" \
                "staged/${b}-${{ matrix.target }}${EXT}"
           done
           ls -l staged
