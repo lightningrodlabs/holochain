@@ -26,6 +26,9 @@ lair_keystore = { version = "0.7.1", default-features = false, features = [
   "rusqlite-bundled-sqlcipher-vendored-openssl",
 ] }
 must_future = "0.1.2"
+# Only to initialise the OpenSSL that lair's SQLCipher links; see
+# `spawn_lair_keystore_in_proc`.
+openssl-sys = "0.9.117"
 nanoid = "0.4"
 one_err = "0.0.8"
 opentelemetry = "0.31"

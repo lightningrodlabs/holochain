@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+- Fix a crash (segmentation fault or `double free or corruption`) that could hit a process using Holochain as it exits while database threads are still closing. OpenSSL, which encrypts the databases and the in-process Lair keystore, is now initialised without its exit-time cleanup, which raced those threads.
 - Fix the time-slice and earliest-timestamp op-store reads, which kitsune2 issues for every sector on each 15-minute DHT update and when a space is created, scanning every action in the DHT. They now express the arc as location ranges and read them through a new `ChainOp(storage_center_loc)` index, so an idle conductor no longer keeps a core busy after each update and cell startup no longer stalls as the store grows. Existing databases gain the index on the next conductor start. \#5726
 - Cache the Wasm module together with the engine it was compiled with to prevent memory leaks. Dropping a module does not remove the executable code from memory, until the engine is dropped.
 - Fixed a performance regression introduced in 0.7.0 where every zome call read and deserialized the agent's whole source chain to check whether zome init had run, adding time proportional to chain length to each call. The init result is now cached per cell, and source chain queries (including the `query` host function) apply action-type and sequence-range filters in SQL instead of loading the whole chain.

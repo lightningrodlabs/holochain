@@ -22,6 +22,12 @@ pub async fn spawn_lair_keystore_in_proc(
     config_path: &PathBuf,
     passphrase: SharedLockedArray,
 ) -> LairResult<MetaLairClient> {
+    // Lair's store is SQLCipher, which uses OpenSSL. This usually opens before
+    // any conductor database, so initialise OpenSSL here without its `atexit`
+    // cleanup, which can crash the process at exit while database threads are
+    // still closing. See `holochain_data::init_openssl_without_atexit`.
+    openssl_sys::init();
+
     let config = get_config(config_path, passphrase.clone()).await?;
     let connection_url = config.connection_url.clone();
 
