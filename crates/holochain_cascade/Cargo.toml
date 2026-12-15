@@ -27,7 +27,7 @@ tracing = "0.1"
 opentelemetry = "0.31"
 
 # FIELD-TEST-ONLY dependency redirection: see the note in the workspace Cargo.toml.
-kitsune2_api = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
+kitsune2_api = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "62338cf1915b98f5337e8e3ebfd8c895e7ba2541" }
 
 async-trait = "0.1"
 mockall = { version = "0.13", optional = true }
@@ -49,3 +49,6 @@ test_utils = [
 ]
 
 instrument = []
+
+transport-reticulum = ["holochain_p2p/transport-reticulum"]
+transport-reticulum-beechat = ["holochain_p2p/transport-reticulum-beechat"]

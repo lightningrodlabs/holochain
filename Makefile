@@ -3,6 +3,8 @@
 # All default features of binaries excluding mutually exclusive features wasmer-sys-cranelift & wasmer-wasmi
 DEFAULT_FEATURES=slow_tests,build_wasms,encryption
 UNSTABLE_FEATURES=unstable-sharding,unstable-functions,unstable-migration,$(DEFAULT_FEATURES)
+DEFAULT_FEATURES_TRANSPORT_RETICULUM=transport-reticulum,$(DEFAULT_FEATURES)
+DEFAULT_FEATURES_TRANSPORT_RETICULUM_BEECHAT=transport-reticulum-beechat,$(DEFAULT_FEATURES)
 
 # mark everything as phony because it doesn't represent a file-system output
 .PHONY: default \
@@ -12,6 +14,10 @@ UNSTABLE_FEATURES=unstable-sharding,unstable-functions,unstable-migration,$(DEFA
 	bench-data test-workspace-wasmer-sys-llvm test-workspace-wasmer-wasmi \
 	build-workspace-wasmer-sys-cranelift-unstable \
 	test-workspace-wasmer-sys-cranelift-unstable \
+	build-workspace-wasmer-sys-cranelift-transport-reticulum \
+	test-workspace-wasmer-sys-cranelift-transport-reticulum \
+	build-workspace-wasmer-sys-cranelift-transport-reticulum-beechat \
+	test-workspace-wasmer-sys-cranelift-transport-reticulum-beechat \
 	toml-fix
 
 # default to running everything (first rule)
@@ -96,6 +102,22 @@ build-workspace-wasmer-wasmi:
 		--no-default-features \
 		--features $(DEFAULT_FEATURES),wasmer-wasmi
 
+build-workspace-wasmer-sys-cranelift-transport-reticulum:
+	cargo build \
+		--workspace \
+		--locked \
+		--all-targets \
+		--no-default-features \
+		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM),wasmer-sys-cranelift
+
+build-workspace-wasmer-sys-cranelift-transport-reticulum-beechat:
+	cargo build \
+		--workspace \
+		--locked \
+		--all-targets \
+		--no-default-features \
+		--features $(DEFAULT_FEATURES_TRANSPORT_RETICULUM_BEECHAT),wasmer-sys-cranelift
+
 # execute tests on all crates with the cranelift wasmer compiler and iroh transport
 test-workspace-wasmer-sys-cranelift:
 	RUST_BACKTRACE=1 cargo nextest run \
@@ -127,6 +149,20 @@ test-workspace-wasmer-wasmi:
 		--locked \
 		--no-default-features \
 		--features $(DEFAULT_FEATURES),wasmer-wasmi
+
+# execute only the reticulum tests with the reticulum transport. The rest of the
+# workspace suite builds conductors without a reticulumTransport config, so it
+# cannot run under this feature.
+test-workspace-wasmer-sys-cranelift-transport-reticulum:
+	RUST_BACKTRACE=1 cargo test -p holochain --locked --features transport-reticulum --test reticulum --test reticulum_meshnet
+	RUST_BACKTRACE=1 cargo test -p holochain_conductor_api --locked --features transport-reticulum
+
+# execute only the reticulum tests with the Beechat reticulum transport. The rest of the
+# workspace suite builds conductors without a reticulumTransport config, so it
+# cannot run under this feature.
+test-workspace-wasmer-sys-cranelift-transport-reticulum-beechat:
+	RUST_BACKTRACE=1 cargo test -p holochain --locked --features transport-reticulum-beechat --test reticulum --test reticulum_meshnet
+	RUST_BACKTRACE=1 cargo test -p holochain_conductor_api --locked --features transport-reticulum-beechat
 
 clean:
 	cargo clean

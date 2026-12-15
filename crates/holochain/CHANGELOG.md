@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+- Fix a crash (segmentation fault or `double free or corruption`) that could hit a process using Holochain as it exits while database threads are still closing. OpenSSL, which encrypts the databases and the in-process Lair keystore, is now initialised without its exit-time cleanup, which raced those threads.
 - Fix the time-slice and earliest-timestamp op-store reads, which kitsune2 issues for every sector on each 15-minute DHT update and when a space is created, scanning every action in the DHT. They now express the arc as location ranges and read them through a new `ChainOp(storage_center_loc)` index, so an idle conductor no longer keeps a core busy after each update and cell startup no longer stalls as the store grows. Existing databases gain the index on the next conductor start. \#5726
 - Cache the Wasm module together with the engine it was compiled with to prevent memory leaks. Dropping a module does not remove the executable code from memory, until the engine is dropped.
 - Fixed a performance regression introduced in 0.7.0 where every zome call read and deserialized the agent's whole source chain to check whether zome init had run, adding time proportional to chain length to each call. The init result is now cached per cell, and source chain queries (including the `query` host function) apply action-type and sequence-range filters in SQL instead of loading the whole chain.
@@ -21,6 +22,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Add an optional `init_properties` field to `CreateCloneCellPayload` so bytes passed when creating a clone cell are readable by the clone's `init` callback through `get_init_properties`, the same way `InstallApp` already supports it for provisioned cells.
 - Fix uninstalling an app, or deleting a clone cell, leaving the DNA's peer metadata database on disk and its DNA definition, entry definitions and WASM code in `wasm.db`. When the last cell of a DNA is removed those are now deleted too; WASM code and entry definitions still used by another installed DNA are kept.
 - Bump kitsune2 to v0.5.2
+- Add opt-in `transport-reticulum` feature, which routes all kitsune2
+  traffic over a [Reticulum](https://reticulum.network/) network instead
+  of iroh. When enabled, configure the transport via the new
+  `network.reticulum` block in `ConductorConfig`; the existing
+  `bootstrap_url` and `relay_url` settings are ignored because Reticulum
+  uses announce-driven peer discovery. The default transport remains iroh.
+- Add opt-in `transport-reticulum-beechat` feature, which runs the same
+  Reticulum transport on the Beechat `reticulum` crate instead of the
+  LXMF-rs stack that `transport-reticulum` uses. If both features are
+  enabled, the Beechat backend is used.
+- A binary built with either Reticulum feature needs a
+  `network.reticulum` block and fails at startup without one. It turns
+  off mDNS LAN discovery (`mdnsBootstrap.enabled`) even when the config
+  enables it, because mDNS announces and dials iroh peer urls, which a
+  Reticulum node cannot reach.
 
 ## 0.7.1
 

@@ -69,6 +69,29 @@ impl SweetConductorBatch {
         )
     }
 
+    /// Create as many SweetConductors as conductor configurations were passed in,
+    /// each using the matching node of the given in-process Reticulum
+    /// rendezvous, in order.
+    #[cfg(feature = "transport-reticulum")]
+    pub async fn from_configs_reticulum<C, I>(
+        configs: I,
+        rendezvous: &SweetReticulumRendezvous,
+    ) -> SweetConductorBatch
+    where
+        C: Into<SweetConductorConfig>,
+        I: IntoIterator<Item = C>,
+    {
+        Self::new(
+            future::join_all(
+                configs
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, c)| SweetConductor::from_config_reticulum(c, rendezvous.node(i))),
+            )
+            .await,
+        )
+    }
+
     /// Iterate over the SweetConductors
     pub fn iter(&self) -> impl Iterator<Item = &SweetConductor> {
         self.0.iter()

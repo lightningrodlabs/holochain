@@ -11,7 +11,8 @@ edition = "2021"
 # reminder - do not use workspace deps
 [dependencies]
 # FIELD-TEST-ONLY dependency redirection: see the note in the workspace Cargo.toml.
-kitsune2_transport_iroh = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0", optional = true, default-features = false }
+kitsune2_transport_iroh = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "62338cf1915b98f5337e8e3ebfd8c895e7ba2541", optional = true, default-features = false }
+kitsune2_transport_reticulum = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "62338cf1915b98f5337e8e3ebfd8c895e7ba2541", optional = true, default-features = false }
 derive_more = { version = "2.0", features = ["from"] }
 holo_hash = { version = "^0.7.1", path = "../holo_hash", features = ["full"] }
 holochain_state_types = { version = "^0.7.1", path = "../holochain_state_types" }
@@ -21,9 +22,9 @@ holochain_zome_types = { version = "^0.7.1", path = "../holochain_zome_types" }
 holochain_util = { version = "^0.7.1", default-features = false, path = "../holochain_util", features = [
   "jsonschema",
 ] }
-kitsune2_api = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
-kitsune2_core = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
-kitsune2_gossip = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0", optional = true }
+kitsune2_api = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "62338cf1915b98f5337e8e3ebfd8c895e7ba2541" }
+kitsune2_core = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "62338cf1915b98f5337e8e3ebfd8c895e7ba2541" }
+kitsune2_gossip = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "62338cf1915b98f5337e8e3ebfd8c895e7ba2541", optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1"
 yaml_serde = "0.10"
@@ -60,6 +61,14 @@ schema = [
   "kitsune2_gossip/schema",
   "kitsune2_core/schema",
   "kitsune2_transport_iroh?/schema",
+  # kitsune2_transport_reticulum: no `schema` feature -- JsonSchema is
+  # unconditional there, see its crate-level doc.
 ]
 
 test-utils = []
+
+# Select the Reticulum backend for the typed `network.reticulum` config.
+# Both enable the optional `kitsune2_transport_reticulum` dependency, whose
+# implicit feature gates the config code.
+transport-reticulum = ["kitsune2_transport_reticulum/backend-lxmf"]
+transport-reticulum-beechat = ["kitsune2_transport_reticulum/backend-beechat"]

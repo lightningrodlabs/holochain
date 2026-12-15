@@ -28,6 +28,15 @@
 //!   ## Use the iroh relay server.
 //!   relay_url: https://use1-1.relay.n0.iroh-canary.iroh.link./
 //!
+//!   ## OPTIONAL: Route all networking over Reticulum instead of
+//!   ## iroh. Requires the `transport-reticulum` or
+//!   ## `transport-reticulum-beechat` feature. When set, `bootstrap_url`
+//!   ## and `relay_url` are ignored (peer discovery is announce-driven).
+//!   ##reticulum:
+//!   ##  interfaces:
+//!   ##    - type: tcpClient
+//!   ##      target: "127.0.0.1:4242"
+//!   ##  identityPath: /path/to/reticulum.identity
 //! "#;
 //!
 //!use holochain_conductor_api::conductor::ConductorConfig;
@@ -56,6 +65,8 @@ pub mod process;
 pub use super::*;
 pub use error::*;
 pub use keystore_config::KeystoreConfig;
+#[cfg(feature = "kitsune2_transport_reticulum")]
+pub use kitsune2_transport_reticulum::{ReticulumInterfaceConfig, ReticulumTransportConfig};
 
 /// All the config information for the conductor
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq, JsonSchema)]
@@ -342,6 +353,24 @@ pub struct NetworkConfig {
     #[schemars(schema_with = "holochain_util::jsonschema::url2_schema")]
     pub relay_url: url2::Url2,
 
+    /// Reticulum transport configuration.
+    ///
+    /// Only present when the `transport-reticulum` or
+    /// `transport-reticulum-beechat` feature is enabled. A binary built
+    /// with either feature runs all networking over Reticulum, never over
+    /// iroh, and fails at startup if this field is unset, because the
+    /// Reticulum transport needs its interface list. `bootstrap_url` and
+    /// `relay_url` are ignored (Reticulum uses announce-driven peer
+    /// discovery), and mDNS LAN discovery is turned off.
+    ///
+    /// kitsune2 derives its `JsonSchema` with schemars 1.x, which is a
+    /// different trait from Holochain's schemars 0.9, so the schema of this
+    /// field is described as an untyped JSON value.
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[serde(default)]
+    #[schemars(with = "Option<serde_json::Value>")]
+    pub reticulum: Option<ReticulumTransportConfig>,
+
     /// The amount of time, in seconds, to elapse before a request-response roundtrip times out.
     ///
     /// This value defaults to 60 seconds.
@@ -392,6 +421,8 @@ impl Default for NetworkConfig {
             base64_auth_material_relay: None,
             bootstrap_url: url2::Url2::parse("https://dev-test-bootstrap2.holochain.org"),
             relay_url: url2::Url2::parse("https://use1-1.relay.n0.iroh-canary.iroh.link./"),
+            #[cfg(feature = "kitsune2_transport_reticulum")]
+            reticulum: None,
             request_timeout_s: default_request_timeout_s(),
             target_arc_factor: default_target_arc_factor(),
             report: Default::default(),
@@ -433,6 +464,8 @@ impl std::fmt::Debug for NetworkConfig {
         );
         s.field("bootstrap_url", &self.bootstrap_url);
         s.field("relay_url", &self.relay_url);
+        #[cfg(feature = "kitsune2_transport_reticulum")]
+        s.field("reticulum", &self.reticulum);
         s.field("request_timeout_s", &self.request_timeout_s);
         s.field("target_arc_factor", &self.target_arc_factor);
         s.field("report", &self.report);
@@ -530,28 +563,70 @@ impl NetworkConfig {
             .unwrap_or_else(|| serde_json::Value::Object(Default::default()));
 
         if let Some(module_config) = working.as_object_mut() {
-            Self::insert_module_config(
-                module_config,
-                "coreBootstrap",
-                "serverUrl",
-                serde_json::Value::String(self.bootstrap_url.as_str().into()),
-            )?;
+            // Transport selection is compile-time: see
+            // `holochain_p2p::spawn::actor` where the kitsune2 Builder
+            // branches on `#[cfg(feature = "transport-reticulum-any")]`.
+            // A reticulum-compiled binary never registers the iroh
+            // or http-bootstrap modules, so emitting their config keys
+            // just produces `this config parameter may be unused`
+            // warnings at startup. Match the cfg split used there.
+            #[cfg(not(feature = "kitsune2_transport_reticulum"))]
+            {
+                Self::insert_module_config(
+                    module_config,
+                    "coreBootstrap",
+                    "serverUrl",
+                    serde_json::Value::String(self.bootstrap_url.as_str().into()),
+                )?;
 
-            // connectTimeoutS is set to the floor of 3/8 of the request_timeout_s.
-            let connect_timeout_s: serde_json::Number = ((self.request_timeout_s * 3) / 8).into();
-            Self::insert_module_config(
-                module_config,
-                "irohTransport",
-                "connectTimeoutS",
-                serde_json::Value::Number(connect_timeout_s),
-            )?;
+                // connectTimeoutS is set to the floor of 3/8 of the request_timeout_s.
+                let connect_timeout_s: serde_json::Number =
+                    ((self.request_timeout_s * 3) / 8).into();
+                Self::insert_module_config(
+                    module_config,
+                    "irohTransport",
+                    "connectTimeoutS",
+                    serde_json::Value::Number(connect_timeout_s),
+                )?;
 
-            Self::insert_module_config(
-                module_config,
-                "irohTransport",
-                "relayUrl",
-                serde_json::Value::String(self.relay_url.as_str().into()),
-            )?;
+                Self::insert_module_config(
+                    module_config,
+                    "irohTransport",
+                    "relayUrl",
+                    serde_json::Value::String(self.relay_url.as_str().into()),
+                )?;
+            }
+
+            #[cfg(feature = "kitsune2_transport_reticulum")]
+            {
+                if let Some(reticulum) = &self.reticulum {
+                    let reticulum_value = serde_json::to_value(reticulum).map_err(|e| {
+                        ConductorConfigError::InvalidNetworkConfig(format!(
+                            "failed to serialize reticulum config: {e}"
+                        ))
+                    })?;
+                    module_config.insert("reticulumTransport".into(), reticulum_value);
+                }
+
+                // Strip iroh/bootstrap blocks that may have leaked
+                // in via the user-supplied `advanced` object (e.g.
+                // hc_sandbox's default `relayAllowPlainText`). Those
+                // modules aren't in this binary's builder and would trip
+                // the "unused parameter" warning.
+                module_config.remove("irohTransport");
+                module_config.remove("coreBootstrap");
+
+                // mDNS LAN discovery announces and dials iroh peer urls,
+                // which a Reticulum node cannot reach, and the iroh LAN
+                // address lookup it relies on is stripped above. Turn the
+                // module off, warning if the user had set it.
+                Self::insert_module_config(
+                    module_config,
+                    "mdnsBootstrap",
+                    "enabled",
+                    serde_json::Value::Bool(false),
+                )?;
+            }
         } else {
             return Err(ConductorConfigError::InvalidNetworkConfig(
                 "advanced field must be an object".to_string(),
@@ -748,6 +823,73 @@ mod tests {
     use matches::assert_matches;
     use std::path::Path;
     use std::path::PathBuf;
+
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[test]
+    fn reticulum_config_round_trips_through_to_k2_config() {
+        let network = NetworkConfig {
+            reticulum: Some(ReticulumTransportConfig {
+                interfaces: vec![ReticulumInterfaceConfig::TcpClient {
+                    target: "127.0.0.1:4242".into(),
+                }],
+                identity_path: None,
+                max_frame_bytes: 65536,
+                connect_timeout_s: 30,
+                announce_interval_s: 300,
+                link_idle_timeout_s: 600,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let k2 = network.to_k2_config().unwrap();
+        let module = k2
+            .as_object()
+            .unwrap()
+            .get("reticulumTransport")
+            .expect("reticulumTransport block missing");
+        assert_eq!(
+            module
+                .get("interfaces")
+                .and_then(|v| v.as_array())
+                .map(Vec::len),
+            Some(1)
+        );
+        assert_eq!(
+            module.get("maxFrameBytes").and_then(|v| v.as_u64()),
+            Some(65536)
+        );
+    }
+
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[test]
+    fn reticulum_turns_off_mdns_bootstrap() {
+        let network = NetworkConfig {
+            advanced: Some(serde_json::json!({
+                "mdnsBootstrap": { "enabled": true },
+                "irohTransport": { "enableLanDiscovery": true },
+            })),
+            ..Default::default()
+        };
+
+        let k2 = network.to_k2_config().unwrap();
+        assert_eq!(
+            k2.pointer("/mdnsBootstrap/enabled"),
+            Some(&serde_json::Value::Bool(false))
+        );
+        assert!(k2.get("irohTransport").is_none());
+        assert!(k2.get("coreBootstrap").is_none());
+    }
+
+    #[cfg(feature = "kitsune2_transport_reticulum")]
+    #[test]
+    fn reticulum_turns_off_mdns_bootstrap_when_unset() {
+        let k2 = NetworkConfig::default().to_k2_config().unwrap();
+        assert_eq!(
+            k2.pointer("/mdnsBootstrap/enabled"),
+            Some(&serde_json::Value::Bool(false))
+        );
+    }
 
     #[test]
     fn config_load_yaml() {
@@ -1010,6 +1152,8 @@ admin_interfaces:
         builder.validate_config().unwrap();
     }
 
+    // Expects the iroh and coreBootstrap keys, which a reticulum build strips.
+    #[cfg(not(feature = "kitsune2_transport_reticulum"))]
     #[test]
     fn network_config_preserves_advanced_overrides() {
         let network_config = NetworkConfig {
@@ -1054,6 +1198,8 @@ admin_interfaces:
         );
     }
 
+    // Expects the iroh and coreBootstrap keys, which a reticulum build strips.
+    #[cfg(not(feature = "kitsune2_transport_reticulum"))]
     #[test]
     fn network_config_overrides_conflicting_advanced_fields() {
         let network_config = NetworkConfig {
@@ -1090,6 +1236,8 @@ admin_interfaces:
         );
     }
 
+    // Expects the iroh and coreBootstrap keys, which a reticulum build strips.
+    #[cfg(not(feature = "kitsune2_transport_reticulum"))]
     #[test]
     fn tune_kitsune_params_for_testing() {
         let network_config = NetworkConfig::default()

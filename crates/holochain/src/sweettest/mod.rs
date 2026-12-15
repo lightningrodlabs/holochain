@@ -19,10 +19,14 @@ mod sweet_cell;
 mod sweet_conductor;
 mod sweet_conductor_batch;
 mod sweet_conductor_config;
+#[cfg(feature = "transport-reticulum-any")]
+mod sweet_conductor_config_reticulum;
 mod sweet_conductor_handle;
 pub mod sweet_consistency;
 mod sweet_dna;
 mod sweet_rendezvous;
+#[cfg(feature = "transport-reticulum")]
+mod sweet_reticulum_rendezvous;
 mod sweet_zome;
 
 pub use sweet_agents::*;
@@ -36,4 +40,6 @@ pub use sweet_conductor_handle::*;
 pub use sweet_consistency::*;
 pub use sweet_dna::*;
 pub use sweet_rendezvous::*;
+#[cfg(feature = "transport-reticulum")]
+pub use sweet_reticulum_rendezvous::*;
 pub use sweet_zome::*;
