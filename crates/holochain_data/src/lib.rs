@@ -232,8 +232,27 @@ fn configure_sqlite_options(
     Ok(opts)
 }
 
+/// Initialise OpenSSL without registering its `atexit` cleanup.
+///
+/// SQLCipher uses OpenSSL, and OpenSSL's `atexit` cleanup walks every thread's
+/// state without a lock. A sqlx worker thread that is still closing its
+/// database while the process exits can free that state at the same time,
+/// which crashes the process at exit. OpenSSL registers the cleanup on its
+/// first initialisation, so this must run before the first connection opens.
+/// Calling it more than once is harmless.
+#[cfg(feature = "encryption")]
+pub fn init_openssl_without_atexit() {
+    OPENSSL_INIT.call_once(openssl_sys::init);
+}
+
+#[cfg(feature = "encryption")]
+static OPENSSL_INIT: std::sync::Once = std::sync::Once::new();
+
 /// Create a connection pool with standard options.
 async fn create_pool(opts: SqliteConnectOptions, max_readers: u16) -> sqlx::Result<Pool<Sqlite>> {
+    #[cfg(feature = "encryption")]
+    init_openssl_without_atexit();
+
     let pool = SqlitePoolOptions::new()
         .max_connections(max_readers as u32 + 1)
         .min_connections(0)
@@ -275,6 +294,16 @@ mod tests {
         fn db_kind(&self) -> DbKind {
             DbKind::Conductor
         }
+    }
+
+    #[cfg(feature = "encryption")]
+    #[tokio::test]
+    async fn opening_a_pool_initialises_openssl_first() {
+        let _db = test_open_db(TestWasmDbId)
+            .await
+            .expect("Failed to set up test database");
+
+        assert!(OPENSSL_INIT.is_completed());
     }
 
     #[tokio::test]
