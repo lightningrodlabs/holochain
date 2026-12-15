@@ -84,9 +84,8 @@ lto = true
 # kitsune2_transport_reticulum's LXMF backend needs the LRL fork of
 # reticulum-rs-transport 0.17.0: crates.io 0.17.0 pulls rusqlite 0.41, whose
 # libsqlite3-sys conflicts with Holochain's at resolve time. The fork keeps
-# rusqlite 0.37 (libsqlite3-sys 0.35). LOCAL DEV: path to the rebased fork
-# checkout, as kitsune2 does.
-reticulum-rs-transport = { path = "../LXMF-rs-lrl-retic/crates/libs/rns-transport" }
+# rusqlite 0.37 (libsqlite3-sys 0.35). Pinned to the same rev as kitsune2.
+reticulum-rs-transport = { git = "https://github.com/lightningrodlabs/LXMF-rs", rev = "8492050bb565c408bd7ced6848abfb44b738f93a" }
 # FIELD-TEST-ONLY BUILD -- NOT FOR RELEASE.
 #
 # This tree consumes the kitsune2 branch Moss 0.16 ships on
@@ -102,7 +101,7 @@ reticulum-rs-transport = { path = "../LXMF-rs-lrl-retic/crates/libs/rns-transpor
 # dependency with no version field, rev-pinned for reproducibility:
 #
 #   { git = "https://github.com/lightningrodlabs/kitsune2",
-#     rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
+#     rev = "62338cf1915b98f5337e8e3ebfd8c895e7ba2541" }
 #
 # Grep for "FIELD-TEST-ONLY dependency redirection" to find them all.
 #
@@ -152,20 +151,3 @@ reticulum-rs-transport = { path = "../LXMF-rs-lrl-retic/crates/libs/rns-transpor
 # holochain_serialized_bytes_derive = { git = "https://github.com/holochain/holochain-serialization.git", branch = "develop" }
 # lair_keystore_api = { path = "../lair/crates/lair_keystore_api" }
 # lair_keystore = { path = "../lair/crates/lair_keystore" }
-
-# LOCAL DEV: build against the rebased kitsune2 transport-reticulum branch.
-# The kitsune2_* dependencies above are git + rev pins, so a patch on that git
-# source overrides every one of them. kitsune2_transport_reticulum is pinned
-# the same way; its rev is a placeholder until the branch is pushed.
-[patch."https://github.com/lightningrodlabs/kitsune2"]
-kitsune2 = { path = "../kitsune2-lrl-retic/crates/kitsune2" }
-kitsune2_api = { path = "../kitsune2-lrl-retic/crates/api" }
-kitsune2_core = { path = "../kitsune2-lrl-retic/crates/core" }
-kitsune2_dht = { path = "../kitsune2-lrl-retic/crates/dht" }
-kitsune2_gossip = { path = "../kitsune2-lrl-retic/crates/gossip" }
-kitsune2_bootstrap_srv = { path = "../kitsune2-lrl-retic/crates/bootstrap_srv" }
-kitsune2_bootstrap_client = { path = "../kitsune2-lrl-retic/crates/bootstrap_client" }
-kitsune2_bootstrap_mdns = { path = "../kitsune2-lrl-retic/crates/bootstrap_mdns" }
-kitsune2_transport_iroh = { path = "../kitsune2-lrl-retic/crates/transport_iroh" }
-kitsune2_transport_reticulum = { path = "../kitsune2-lrl-retic/crates/transport_reticulum" }
-kitsune2_test_utils = { path = "../kitsune2-lrl-retic/crates/test_utils" }

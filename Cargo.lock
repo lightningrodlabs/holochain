@@ -1714,7 +1714,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c54e03a951783e8b327515db3f2a2fd0e3bed362a96b066f341ce66ed49b4ead"
 dependencies = [
  "data-encoding",
- "syn 1.0.109",
+ "syn 3.0.4",
 ]
 
 [[package]]
@@ -4604,6 +4604,7 @@ dependencies = [
 [[package]]
 name = "kitsune2"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "bytes",
  "kitsune2_api",
@@ -4617,6 +4618,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_api"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -4632,6 +4634,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_bootstrap_client"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "base64 0.23.1",
  "kitsune2_api",
@@ -4645,6 +4648,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_bootstrap_mdns"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -4660,6 +4664,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_bootstrap_srv"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "async-channel",
  "axum",
@@ -4695,6 +4700,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_core"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -4718,6 +4724,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_dht"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "bytes",
  "kitsune2_api",
@@ -4727,6 +4734,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_gossip"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "bytes",
  "futures",
@@ -4746,6 +4754,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_test_utils"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "axum",
  "bytes",
@@ -4761,6 +4770,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_transport_iroh"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -4780,6 +4790,7 @@ dependencies = [
 [[package]]
 name = "kitsune2_transport_reticulum"
 version = "0.6.0-dev.2"
+source = "git+https://github.com/lightningrodlabs/kitsune2?rev=62338cf1915b98f5337e8e3ebfd8c895e7ba2541#62338cf1915b98f5337e8e3ebfd8c895e7ba2541"
 dependencies = [
  "bytes",
  "flate2",
@@ -7145,6 +7156,7 @@ dependencies = [
 [[package]]
 name = "reticulum"
 version = "0.1.0"
+source = "git+https://github.com/lightningrodlabs/Reticulum-rs?rev=758f78b519dabe2659443f34e09aa0a120d344c6#758f78b519dabe2659443f34e09aa0a120d344c6"
 dependencies = [
  "log",
  "rand_core 0.6.4",
@@ -7159,6 +7171,7 @@ dependencies = [
 [[package]]
 name = "reticulum-core"
 version = "0.1.0"
+source = "git+https://github.com/lightningrodlabs/Reticulum-rs?rev=758f78b519dabe2659443f34e09aa0a120d344c6#758f78b519dabe2659443f34e09aa0a120d344c6"
 dependencies = [
  "aes 0.8.4",
  "cbc",
@@ -7176,6 +7189,7 @@ dependencies = [
 [[package]]
 name = "reticulum-rs-core"
 version = "0.17.0"
+source = "git+https://github.com/lightningrodlabs/LXMF-rs?rev=8492050bb565c408bd7ced6848abfb44b738f93a#8492050bb565c408bd7ced6848abfb44b738f93a"
 dependencies = [
  "aes 0.8.4",
  "atomicwrites",
@@ -7196,6 +7210,7 @@ dependencies = [
 [[package]]
 name = "reticulum-rs-transport"
 version = "0.17.0"
+source = "git+https://github.com/lightningrodlabs/LXMF-rs?rev=8492050bb565c408bd7ced6848abfb44b738f93a#8492050bb565c408bd7ced6848abfb44b738f93a"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",
