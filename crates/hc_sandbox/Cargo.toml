@@ -47,7 +47,7 @@ walkdir = "2"
 [dev-dependencies]
 tempfile = "3.20.0"
 # FIELD-TEST-ONLY dependency redirection: see the note in the workspace Cargo.toml.
-kitsune2_test_utils = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
+kitsune2_test_utils = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "fb14ee605036997191327c0fa22c0890700cedf1" }
 
 [target.'cfg(unix)'.dev-dependencies]
 nix = { version = "0.30", features = ["process", "signal"] }

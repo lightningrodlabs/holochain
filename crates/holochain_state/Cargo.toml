@@ -45,7 +45,7 @@ async-recursion = "1.1"
 bytes = "1"
 
 # FIELD-TEST-ONLY dependency redirection: see the note in the workspace Cargo.toml.
-kitsune2_api = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
+kitsune2_api = { git = "https://github.com/lightningrodlabs/kitsune2", rev = "fb14ee605036997191327c0fa22c0890700cedf1" }
 
 tempfile = { version = "3.3", optional = true }
 base64 = { version = "0.22", optional = true }

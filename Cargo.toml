@@ -96,7 +96,7 @@ lto = true
 # dependency with no version field, rev-pinned for reproducibility:
 #
 #   { git = "https://github.com/lightningrodlabs/kitsune2",
-#     rev = "32ae2c33842d9f8903986a35e37e87f35fdf28b0" }
+#     rev = "fb14ee605036997191327c0fa22c0890700cedf1" }
 #
 # Grep for "FIELD-TEST-ONLY dependency redirection" to find them all.
 #

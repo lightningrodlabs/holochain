@@ -53,9 +53,9 @@ env:
   # pin the sha256 of the assets under the tag they were cut against, so a tag
   # that moved to another commit would silently invalidate that provenance.
   # Bump this whenever the source below changes, kitsune2 rev included.
-  RELEASE_TAG: holochain-0.7.2-mdns.17
-  KITSUNE2_REF: moss-0.16
-  KITSUNE2_REV: 32ae2c33842d9f8903986a35e37e87f35fdf28b0
+  RELEASE_TAG: holochain-0.7.2-mdns.18
+  KITSUNE2_REF: fix/hello-unshared-space-initiate
+  KITSUNE2_REV: fb14ee605036997191327c0fa22c0890700cedf1
   CARGO_TERM_COLOR: always
 
 concurrency:
@@ -471,6 +471,18 @@ jobs:
             'mdns.16 and mdns.17 nodes stay on one cohort. The' \
             '`aarch64-apple-darwin` binaries are built natively on a self-hosted' \
             'Apple Silicon runner and are executed in CI again.' \
+            '' \
+            'What mdns.18 changes over mdns.17: the kitsune2 hello access module' \
+            'challenges a peer for a space only when the space has evidence for it' \
+            '(its peer store, or an mDNS dial for that space). Before, it sent a' \
+            'hello Initiate for every space to every connected peer, which named' \
+            'space ids to peers outside them, retried without end, and made' \
+            'receivers log "No space handler found" for module hello. Such messages' \
+            'from older nodes are now logged at debug. Two nodes connected only' \
+            'through another space, with no bootstrap server and no mDNS, no longer' \
+            'find each other in a newly joined space. No wire change;' \
+            '`HCP2P_PROTO_VER=1002` is unchanged, so mdns.17 and mdns.18 nodes stay' \
+            'on one cohort.' \
             '' \
             'Sources:' \
             '' \
