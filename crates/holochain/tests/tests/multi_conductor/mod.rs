@@ -166,6 +166,40 @@ async fn publish_recovers_after_storage_peer_discovery() {
     )
     .await
     .unwrap();
+    // The hello/PoK access gate drops a publish that is sent before the handshake grants
+    // access, and that publish still starts the throttle. Wait for the grant on both ends.
+    for conductor in [&author, &storage] {
+        let space = conductor
+            .holochain_p2p()
+            .test_kitsune()
+            .space(dna.dna_hash().to_k2_space(), None)
+            .await
+            .unwrap();
+        retry_fn_until_timeout(
+            || async {
+                space
+                    .peer_store()
+                    .get_all()
+                    .await
+                    .unwrap()
+                    .into_iter()
+                    .filter_map(|info| info.url.clone())
+                    .any(|url| {
+                        matches!(
+                            space.peer_access_state().get_access_decision(url),
+                            Ok(Some(kitsune2_api::PeerAccess {
+                                decision: kitsune2_api::AccessDecision::Granted,
+                                ..
+                            }))
+                        )
+                    })
+            },
+            Some(30_000),
+            Some(10),
+        )
+        .await
+        .expect("hello/PoK access was not granted");
+    }
     author
         .raw_handle()
         .get_cell_triggers(author_cell.cell_id())

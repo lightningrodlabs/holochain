@@ -135,6 +135,9 @@ async fn restore_from_dht_end_to_end() {
     // `conductor_a` is offline and restore must work even if the original device is offline.
     let mut config_b = SweetConductorConfig::rendezvous(true);
     config_b.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
+    config_b.network.request_timeout_s = 10;
     let mut conductor_b =
         SweetConductor::create_with_defaults(config_b, Some(keystore.clone()), Some(rendezvous))
             .await;
@@ -282,6 +285,9 @@ async fn restore_from_dht_respects_manifest_p2p_config_overrides() {
     // so restore can only succeed via the manifest's bootstrap_url override.
     let mut config_b = SweetConductorConfig::rendezvous(true);
     config_b.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
+    config_b.network.request_timeout_s = 10;
     let mut conductor_b =
         SweetConductor::create_with_defaults(config_b, Some(keystore), Some(rendezvous)).await;
 
@@ -390,6 +396,8 @@ async fn restore_resumes_after_conductor_restart_before_completion() {
 
     let mut config_b = SweetConductorConfig::rendezvous(true);
     config_b.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
     config_b.network.request_timeout_s = 10;
     let mut conductor_b =
         SweetConductor::create_with_defaults(config_b, Some(keystore.clone()), Some(rendezvous))
@@ -608,9 +616,11 @@ async fn restore_multi_cell_app_completes_cells_in_order() {
 
     let mut config_b = SweetConductorConfig::rendezvous(true);
     config_b.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
+    config_b.network.request_timeout_s = 10;
     // The first query a newly joined space makes goes unanswered, so cap how long the restore
     // workflow waits before retrying it.
-    config_b.network.request_timeout_s = 10;
     let mut conductor_b =
         SweetConductor::create_with_defaults(config_b, Some(keystore), Some(rendezvous)).await;
 
@@ -674,6 +684,9 @@ async fn restore_multi_cell_app_does_not_settle_until_the_last_cell_completes() 
 
     let mut config_b = SweetConductorConfig::rendezvous(true);
     config_b.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
+    config_b.network.request_timeout_s = 10;
     let mut conductor_b =
         SweetConductor::create_with_defaults(config_b, Some(keystore), Some(rendezvous)).await;
 
@@ -787,6 +800,8 @@ async fn restore_resumes_multi_cell_app_after_conductor_restart() {
 
     let mut config_b = SweetConductorConfig::rendezvous(true);
     config_b.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
     config_b.network.request_timeout_s = 10;
     let mut conductor_b =
         SweetConductor::create_with_defaults(config_b, Some(keystore), Some(rendezvous)).await;
@@ -944,6 +959,9 @@ async fn restore_from_dht_chain_fork_warrant_transitions_to_unrecoverable() {
 
     let mut config_d = SweetConductorConfig::rendezvous(true);
     config_d.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
+    config_d.network.request_timeout_s = 10;
     let mut conductor_d =
         SweetConductor::from_config_rendezvous(config_d, rendezvous.clone()).await;
     let keystore = conductor_d.keystore();
@@ -1127,6 +1145,8 @@ async fn restore_multi_cell_app_permanent_failure_discovered_after_restart() {
 
     let mut config_b = SweetConductorConfig::rendezvous(true);
     config_b.restore_chain_quorum = 1;
+    // The hello/PoK access gate drops the first restore request, which is sent before the
+    // handshake grants access. A short request timeout lets the restore retry in time.
     config_b.network.request_timeout_s = 10;
     let mut conductor_b =
         SweetConductor::create_with_defaults(config_b, Some(keystore), Some(rendezvous)).await;
