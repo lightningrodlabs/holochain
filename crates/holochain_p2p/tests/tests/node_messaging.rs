@@ -525,16 +525,27 @@ async fn preflight_discovers_both_spaces_over_one_connection() {
         .insert(vec![bob_a])
         .await
         .unwrap();
-    let response = node_a
-        .call_remote(
-            dna_a,
-            bob.clone(),
-            ExternIO(b"space A".to_vec()),
-            Signature([0; 64]),
-            None,
-        )
-        .await
-        .expect("space A call must establish the connection");
+    // The first call opens the connection and starts the hello/PoK handshake.
+    // The access gate drops calls until the handshake grants access, so the
+    // call is repeated until it gets through.
+    let response = tokio::time::timeout(Duration::from_secs(60), async {
+        loop {
+            if let Ok(response) = node_a
+                .call_remote(
+                    dna_a.clone(),
+                    bob.clone(),
+                    ExternIO(b"space A".to_vec()),
+                    Signature([0; 64]),
+                    None,
+                )
+                .await
+            {
+                break response;
+            }
+        }
+    })
+    .await
+    .expect("space A call must establish the connection");
     let response: Vec<u8> = UnsafeBytes::from(response).into();
     assert_eq!(response, b"got_call_remote: space A");
 
