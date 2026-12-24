@@ -7,8 +7,6 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [moss-0.16, moss-0.16-0.7.1, moss-0.16-0.7.2]
-  push:
-    branches: [ci/fork-tests]
 
 concurrency:
   group: fork-test-${{ github.ref }}
