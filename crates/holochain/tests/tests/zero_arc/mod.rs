@@ -149,6 +149,8 @@ async fn get_missing_from_coordinator() {
         .await;
     // and ensure Bob knows about Alice's full arc.
     conductors.exchange_peer_info().await;
+    // The hello/PoK access gate drops a get that is sent before the handshake grants access.
+    crate::tests::access_gate::await_access_grants(conductors.iter(), test_dna.dna_hash()).await;
 
     // Now Bob should be able to get Alice's entry
     let records: Vec<Option<Record>> = conductors[1].call(&bob_zome, "get", get_hash).await;

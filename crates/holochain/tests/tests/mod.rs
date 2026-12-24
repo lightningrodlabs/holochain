@@ -1,3 +1,4 @@
+mod access_gate;
 mod agent_activity;
 mod agent_scaling;
 mod app_disable;
