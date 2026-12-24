@@ -345,6 +345,8 @@ async fn self_validation_get_missing() {
         .await;
     // and ensure Bob knows about Alice's full arc.
     conductors.exchange_peer_info().await;
+    // The hello/PoK access gate drops requests that are sent before the handshake grants access.
+    crate::tests::access_gate::await_access_grants(conductors.iter(), test_dna.dna_hash()).await;
 
     let bob_zome = bob.zome(SweetInlineZomes::COORDINATOR);
 
@@ -456,6 +458,8 @@ async fn zero_arc_get_details_discover_updates() {
         .await;
     // and ensure Bob knows about Alice's full arc.
     conductors.exchange_peer_info().await;
+    // The hello/PoK access gate drops requests that are sent before the handshake grants access.
+    crate::tests::access_gate::await_access_grants(conductors.iter(), test_dna.dna_hash()).await;
 
     let alice_zome = alice.zome(SweetInlineZomes::COORDINATOR);
     let bob_zome = bob.zome(SweetInlineZomes::COORDINATOR);
@@ -585,6 +589,8 @@ async fn zero_arc_delete_link_get_links() {
 
     // and ensure Bob knows about Alice's full arc.
     conductors.exchange_peer_info().await;
+    // The hello/PoK access gate drops requests that are sent before the handshake grants access.
+    crate::tests::access_gate::await_access_grants(conductors.iter(), test_dna.dna_hash()).await;
 
     // Alice creates a link
     let link_hash: ActionHash = conductors[0]
