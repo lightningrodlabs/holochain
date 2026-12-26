@@ -27,6 +27,7 @@ mod builder;
 mod cells_with_conflicting_overrides;
 mod direct_signal_capability;
 mod p2p_config_override;
+mod startup_failures;
 mod state_dump;
 mod zome_call_capability;
 

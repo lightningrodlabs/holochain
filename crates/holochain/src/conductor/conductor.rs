@@ -117,6 +117,8 @@ mod app_auth_token_store;
 
 mod hc_p2p_handler_impl;
 
+mod startup_apps;
+
 mod state_dump_helpers;
 
 /// Verify signature of a signed zome call.
@@ -367,8 +369,10 @@ mod startup_shutdown_impls {
             outcome_rx: OutcomeReceiver,
             admin_configs: Vec<AdminInterfaceConfig>,
         ) -> ConductorResult<()> {
+            self.remove_clone_cells_without_genesis().await?;
+
             // Load the wasms and dna defs from the database and populate the RibosomeStore
-            self.load_wasms_into_ribosomes().await?;
+            self.load_ribosomes_or_disable_apps().await?;
 
             info!("Conductor startup: Ribosomes loaded.");
 
@@ -389,18 +393,11 @@ mod startup_shutdown_impls {
 
             info!("Conductor startup: app interfaces started.");
 
-            // Determine cells to create
-            let state = self.get_state().await?;
-            // create cells with their config override
-            for (_, app) in state.enabled_apps() {
-                let config_override = Self::p2p_config_overrides(&app.manifest);
-                let cell_ids = app.all_enabled_cells();
-                self.clone()
-                    .create_cells_and_startup(cell_ids, config_override)
-                    .await?;
-            }
+            self.clone().start_enabled_apps_or_disable().await?;
 
             info!("Conductor startup: apps enabled.");
+
+            let state = self.get_state().await?;
 
             // Resume the restore orchestrator for any app whose restore is in progress
             for (installed_app_id, _) in state.awaiting_restore_apps() {
@@ -649,20 +646,6 @@ mod dna_impls {
         pub(crate) fn add_ribosome_to_store(&self, cell_id: CellId, ribosome: Ribosome) {
             self.ribosome_store
                 .share_mut(|d| d.add_ribosome(cell_id, ribosome));
-        }
-
-        pub(crate) async fn load_wasms_into_ribosomes(&self) -> ConductorResult<()> {
-            let _resource_guard = self.dna_resource_lock.read().await;
-            // Get all installed cells from conductor state
-            let state = self.get_state().await?;
-
-            let enabled_apps: Vec<_> = state.enabled_apps().map(|(_, app)| app.clone()).collect();
-            for enabled_app in enabled_apps {
-                self.load_wasms_into_ribosome_for_app_inner(&enabled_app)
-                    .await?;
-            }
-
-            Ok(())
         }
 
         pub(crate) async fn load_wasms_into_ribosome_for_app(
@@ -1590,17 +1573,27 @@ mod app_impls {
                 None => conductor_state.installed_apps().keys().collect(),
             };
 
-            let mut app_infos: Vec<AppInfo> = futures::future::join_all(
+            let results = futures::future::join_all(
                 apps_ids
                     .into_iter()
                     .map(|app_id| self.get_app_info_inner(app_id, &conductor_state)),
             )
-            .await
-            .into_iter()
-            .collect::<Result<Vec<_>, _>>()?
-            .into_iter()
-            .flatten()
-            .collect();
+            .await;
+            let mut app_infos: Vec<AppInfo> = Vec::with_capacity(results.len());
+            for result in results {
+                match result {
+                    Ok(app_info) => app_infos.extend(app_info),
+                    // An app cannot be described without its DNA definitions. Leave it out,
+                    // so that the caller can still list and use every other app.
+                    Err(ConductorError::DnaDefMissing(cell_id)) => {
+                        tracing::error!(
+                            ?cell_id,
+                            "Not listing an app with a missing DNA definition"
+                        );
+                    }
+                    Err(err) => return Err(err),
+                }
+            }
             app_infos.sort_by_key(|app_info| std::cmp::Reverse(app_info.installed_at));
 
             Ok(app_infos)
@@ -2474,12 +2467,27 @@ mod app_status_impls {
                 async move { handle.clone().create_cell(&cell_id, overrides).await }
             });
             // Create cells with bounded parallelism (max 5 concurrent)
-            let cells = futures::stream::iter(cells_to_create)
+            let (cells, errors): (Vec<_>, Vec<_>) = futures::stream::iter(cells_to_create)
                 .buffer_unordered(5)
                 .collect::<Vec<_>>()
                 .await
                 .into_iter()
-                .collect::<Result<Vec<_>, _>>()?;
+                .partition_result();
+            if let Some(err) = errors.into_iter().next() {
+                // The created cells already run queue consumer tasks. Without this, the
+                // tasks outlive the failed call and run twice once the app is enabled again.
+                let running_cells = self.running_cell_ids();
+                for (cell, _) in cells {
+                    if !running_cells.contains(cell.id()) {
+                        if let Err(err) =
+                            self.task_manager().stop_cell_tasks(cell.id().clone()).await
+                        {
+                            tracing::error!(?err, cell_id = ?cell.id(), "Failed to stop cell tasks");
+                        }
+                    }
+                }
+                return Err(err.into());
+            }
 
             let (new_cells, triggers): (Vec<_>, Vec<_>) = cells.into_iter().unzip();
             let new_cells_map: IndexMap<CellId, Arc<Cell>> = new_cells
