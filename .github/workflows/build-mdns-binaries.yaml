@@ -53,7 +53,7 @@ env:
   # pin the sha256 of the assets under the tag they were cut against, so a tag
   # that moved to another commit would silently invalidate that provenance.
   # Bump this whenever the source below changes, kitsune2 rev included.
-  RELEASE_TAG: holochain-0.7.2-mdns.18
+  RELEASE_TAG: holochain-0.7.2-mdns.19
   KITSUNE2_REF: fix/hello-unshared-space-initiate
   KITSUNE2_REV: fb14ee605036997191327c0fa22c0890700cedf1
   CARGO_TERM_COLOR: always
@@ -483,6 +483,14 @@ jobs:
             'find each other in a newly joined space. No wire change;' \
             '`HCP2P_PROTO_VER=1002` is unchanged, so mdns.17 and mdns.18 nodes stay' \
             'on one cohort.' \
+            '' \
+            'What mdns.19 changes over mdns.18: one app that fails to start no longer' \
+            'stops the conductor. The conductor disables that app, stores the error as' \
+            'the reason, logs the app id, and starts the other apps. At startup it also' \
+            'removes a clone cell of an enabled app that never completed genesis, which' \
+            'blocked every start before. `ListApps` leaves out an app whose DNA' \
+            'definition is missing, instead of failing for every app. The kitsune2 rev' \
+            'and the wire protocol are unchanged.' \
             '' \
             'Sources:' \
             '' \
